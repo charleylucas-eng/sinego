@@ -1,15 +1,27 @@
-workflows:
-  sinego-android-release:
-    name: Build APK SineGo Universal (TV e Celular)
-    max_build_duration: 60
-    environment:
-      flutter: stable
-    scripts:
-      - name: Gerar estrutura nativa Android
-        script: flutter create . --project-name sinego --org com.example
-      - name: Instalar dependencias
-        script: flutter pub get
-      - name: Compilar APK Release
-        script: flutter build apk --release
-    artifacts:
-      - build/app/outputs/flutter-apk/app-release.apk
+name: sinego
+description: Plataforma de Streaming SineGo
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  video_player: ^2.9.2
+  chewie: ^1.8.5
+  http: ^1.2.2
+  qr_flutter: ^4.1.0
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

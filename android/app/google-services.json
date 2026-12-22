@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "645005075385",
+    "project_id": "sinego-50c78",
+    "storage_bucket": "sinego-50c78.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:645005075385:android:a90507883da385ee3b8c68",
+        "android_client_info": {
+          "package_name": "com.example.sinego"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMZpIr9aZnP9UM3NnrP7m8gp_Fv71y29g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

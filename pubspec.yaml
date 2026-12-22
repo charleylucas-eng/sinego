@@ -1,0 +1,15 @@
+workflows:
+  sinego-android-release:
+    name: Build APK SineGo Universal (TV e Celular)
+    max_build_duration: 60
+    environment:
+      flutter: stable
+    scripts:
+      - name: Gerar estrutura nativa Android
+        script: flutter create . --project-name sinego --org com.example
+      - name: Instalar dependencias
+        script: flutter pub get
+      - name: Compilar APK Release
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk

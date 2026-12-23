@@ -7,11 +7,10 @@ workflows:
     scripts:
       - name: Gerar estrutura nativa Android
         script: flutter create . --project-name sinego --org com.example
-      - name: Localizar imagem logo automaticamente
+      - name: Copiar logo oficial SineGo
         script: |
           mkdir -p assets
-          IMG=$(find . -maxdepth 3 \( -iname "*.png" -o -iname "*.jpg" \) ! -path "./android/*" ! -path "./build/*" | head -n 1)
-          if [ -n "$IMG" ]; then cp "$IMG" assets/logo.png; fi
+          cp assets/assetslogo.png.jpg assets/logo.png
       - name: Instalar dependencias
         script: flutter pub get
       - name: Gerar icone oficial SineGo

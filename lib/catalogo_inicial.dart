@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 
 Future<void> carregarCatalogoCompletoInicial() async {
-  final col = FirebaseFirestore.instance.collection('catalogo');
+  final col = FirebaseFirestore.instance.collection('catalogo_v2');
   final check = await col.limit(3).get();
   if (check.docs.length >= 3) return;
 

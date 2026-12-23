@@ -219,3 +219,10 @@ workflows:
                             destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m['icone']), label: Text(m['titulo']))).toList(),
                           ),
                         Expanded(
+                - name: Instalar dependencias
+        script: flutter pub get
+      - name: Compilar APK Release
+        script: flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+

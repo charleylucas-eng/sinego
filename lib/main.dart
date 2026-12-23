@@ -11,6 +11,7 @@ import 'package:chewie/chewie.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:http/http.dart' as http;
 
+// COLOQUE AQUI O SEU E-MAIL DE ADMINISTRADOR:
 const String kAdminEmail = "admin@sinego.com.br";
 
 void main() async {
@@ -60,8 +61,8 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     {'titulo': 'Início', 'icone': Icons.home, 'filtro': 'Todos'},
     {'titulo': 'Filmes', 'icone': Icons.movie, 'filtro': 'Filmes'},
     {'titulo': 'Séries', 'icone': Icons.video_library, 'filtro': 'Séries'},
-    {'titulo': 'Lançamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lançamentos'},
     {'titulo': 'TV Aberta', 'icone': Icons.tv, 'filtro': 'TV Aberta'},
+    {'titulo': 'Lançamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lançamentos'},
     {'titulo': 'TV Fechada', 'icone': Icons.live_tv, 'filtro': 'TV Fechada'},
     {'titulo': 'Jogos & Lutas', 'icone': Icons.sports_soccer, 'filtro': 'Jogos & Lutas'},
   ];
@@ -83,9 +84,9 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
         'completo_mensal': 39.90,
         'completo_trimestral': 104.90,
         'completo_anual': 349.90,
-        'custo_fornecedor_essencial': 5.00,
-        'custo_fornecedor_completo': 15.00,
-        'nome_titular': 'Seu Nome / Empresa',
+        'custo_fornecedor_essencial': 0.00,
+        'custo_fornecedor_completo': 0.00,
+        'nome_titular': 'SineGo Oficial',
         'pix_chave': 'sua-chave-pix@email.com',
         'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
         'suporte_whatsapp': '(62) 99999-9999',
@@ -94,7 +95,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   }
 
   bool _exigePlanoCompleto(String categoria) {
-    return ['Lançamentos', 'TV Aberta', 'TV Fechada', 'Jogos & Lutas'].contains(categoria);
+    return ['Lançamentos', 'TV Fechada', 'Jogos & Lutas'].contains(categoria);
   }
 
   Future<void> _clicarNoConteudo(Map<String, dynamic> item) async {
@@ -110,7 +111,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
 
     final dados = userDoc.data()!;
     final String status = dados['status'] ?? 'expirado';
-    final String nivelPlano = dados['nivel_plano'] ?? 'completo';
+    final String nivelPlano = dados['nivel_plano'] ?? 'essencial';
     final bool isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
     final Timestamp? expiraEm = dados['expira_em'];
 
@@ -253,4 +254,3 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                                 .where('categoria', isEqualTo: filtroAtual)
                                 .snapshots(),
                         builder: (context, snapshot) {
-                          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());

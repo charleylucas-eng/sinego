@@ -14,12 +14,62 @@ const FirebaseOptions kFirebaseOptions = FirebaseOptions(
   projectId: "sinego-5b78c",
 );
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp(options: kFirebaseOptions);
-  } catch (e) {}
-  runApp(SineGoApp());
+  runApp(AppLoader());
+}
+
+class AppLoader extends StatefulWidget {
+  @override
+  State<AppLoader> createState() => _AppLoaderState();
+}
+
+class _AppLoaderState extends State<AppLoader> {
+  bool pronto = false;
+  String erroInit = '';
+
+  @override
+  void initState() {
+    super.initState();
+    conectarFirebase();
+  }
+
+  Future<void> conectarFirebase() async {
+    try {
+      await Firebase.initializeApp(options: kFirebaseOptions);
+      if (mounted) setState(() => pronto = true);
+    } catch (e) {
+      if (mounted) setState(() => erroInit = e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'SineGo',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: Color(0xFF0A0C10),
+        primaryColor: Color(0xFFE50914),
+      ),
+      home: pronto
+          ? SineGoApp()
+          : Scaffold(
+              backgroundColor: Color(0xFF0A0C10),
+              body: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/logo.png', width: 180, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 80)),
+                    SizedBox(height: 20),
+                    CircularProgressIndicator(color: Color(0xFFE50914)),
+                    if (erroInit.isNotEmpty) Padding(padding: EdgeInsets.all(16), child: Text(erroInit, style: TextStyle(color: Colors.red))),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
 }
 
 class SineGoApp extends StatelessWidget {
@@ -30,15 +80,7 @@ class SineGoApp extends StatelessWidget {
         LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(),
         LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent(),
       },
-      child: MaterialApp(
-        title: 'SineGo',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData.dark().copyWith(
-          scaffoldBackgroundColor: Color(0xFF0A0C10),
-          primaryColor: Color(0xFFE50914),
-        ),
-        home: VitrinePrincipalScreen(),
-      ),
+      child: VitrinePrincipalScreen(),
     );
   }
 }
@@ -217,15 +259,3 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               child: GradeCatalogoWidget(
                 filtroCat: filtroCat,
                 filtroIdioma: filtroIdioma,
-                textoBusca: textoBusca,
-                isWatch: isWatch,
-                isTV: isTV,
-                onClicarItem: clicarItem,
-              ),
-            ),
-          ]),
-        );
-      },
-    );
-  }
-}

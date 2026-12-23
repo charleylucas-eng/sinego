@@ -7,10 +7,11 @@ workflows:
     scripts:
       - name: Gerar estrutura nativa Android
         script: flutter create . --project-name sinego --org com.example
-      - name: Copiar logo oficial SineGo
+      - name: Garantir logo oficial SineGo
         script: |
           mkdir -p assets
-          cp assets/assetslogo.png.jpg assets/logo.png
+          ARQ=$(ls assets/*.png assets/*.jpg assets/*.jpeg 2>/dev/null | head -n 1)
+          if [ -n "$ARQ" ] && [ "$ARQ" != "assets/logo.png" ]; then cp "$ARQ" assets/logo.png; fi
       - name: Instalar dependencias
         script: flutter pub get
       - name: Gerar icone oficial SineGo

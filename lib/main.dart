@@ -5,9 +5,20 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'telas_admin.dart';
 
+const FirebaseOptions kFirebaseOptions = FirebaseOptions(
+  apiKey: "AIzaSyCMpIp9aZ9RKM9hmr7m6gv_Fv7yJyog",
+  appId: "1:645005075385:android:a90507883da385ee3bbc58",
+  messagingSenderId: "645005075385",
+  projectId: "sinego-5b78c",
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp(options: kFirebaseOptions);
+  } catch (e) {
+    debugPrint("Erro Firebase: $e");
+  }
   runApp(SineGoApp());
 }
 
@@ -56,20 +67,24 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   }
 
   Future<void> garantirConfig() async {
-    final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
-    if (!(await docRef.get()).exists) {
-      await docRef.set({
-        'essencial_mensal': 12.99,
-        'essencial_trimestral': 34.90,
-        'essencial_anual': 119.90,
-        'completo_mensal': 39.90,
-        'completo_trimestral': 104.90,
-        'completo_anual': 349.90,
-        'custo_fornecedor_essencial': 0.0,
-        'custo_fornecedor_completo': 0.0,
-        'pix_chave': 'sua-chave-pix@email.com',
-        'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
-      });
+    try {
+      final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
+      if (!(await docRef.get()).exists) {
+        await docRef.set({
+          'essencial_mensal': 12.99,
+          'essencial_trimestral': 34.90,
+          'essencial_anual': 119.90,
+          'completo_mensal': 39.90,
+          'completo_trimestral': 104.90,
+          'completo_anual': 349.90,
+          'custo_fornecedor_essencial': 0.0,
+          'custo_fornecedor_completo': 0.0,
+          'pix_chave': 'sua-chave-pix@email.com',
+          'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
+        });
+      }
+    } catch (e) {
+      debugPrint("Aviso config: $e");
     }
   }
 
@@ -159,6 +174,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                     ? FirebaseFirestore.instance.collection('catalogo').snapshots()
                     : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtro).snapshots(),
                 builder: (context, s) {
+                  if (s.hasError) return Center(child: Text('Verifique as regras do Firestore no Firebase.'));
                   if (!s.hasData) return Center(child: CircularProgressIndicator());
                   final docs = s.data!.docs;
                   if (docs.isEmpty) return Center(child: Text('Nenhum titulo em $filtro ainda.'));

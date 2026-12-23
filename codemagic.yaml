@@ -9,6 +9,8 @@ workflows:
         script: flutter create . --project-name sinego --org com.example
       - name: Instalar dependencias
         script: flutter pub get
+      - name: Gerar icone oficial SineGo
+        script: dart run flutter_launcher_icons
       - name: Compilar APK Release
         script: flutter build apk --release
     artifacts:

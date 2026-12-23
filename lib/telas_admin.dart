@@ -36,7 +36,7 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, duration: Duration(seconds: 12), content: Text('Codigo SineGo: $codigoGerado')));
   }
 
-  Future validarEEntrar() async {
+  Future<void> validarEEntrar() async {
     if (codigoCtrl.text.trim() != codigoGerado) return;
     setState(() => carregando = true);
     try {
@@ -75,24 +75,19 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Entrar no SineGo')),
-      body: Center(
-        child: Container(
-          constraints: BoxConstraints(maxWidth: 400),
-          padding: EdgeInsets.all(20),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            TextField(controller: emailCtrl, decoration: InputDecoration(labelText: 'E-mail', border: OutlineInputBorder())),
-            SizedBox(height: 12),
-            TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (6+ digitos)', border: OutlineInputBorder())),
-            SizedBox(height: 16),
-            if (!codigoEnviado)
-              ElevatedButton(onPressed: gerarCodigo, child: Text('Enviar Codigo'))
-            else ...[
-              TextField(controller: codigoCtrl, decoration: InputDecoration(labelText: 'Codigo de 6 digitos', border: OutlineInputBorder())),
-              SizedBox(height: 12),
-              ElevatedButton(onPressed: carregando ? null : validarEEntrar, child: Text('Confirmar e Entrar')),
-            ],
-          ]),
-        ),
+      body: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextField(controller: emailCtrl, decoration: InputDecoration(labelText: 'E-mail')),
+          TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (6+ digitos)')),
+          SizedBox(height: 16),
+          if (!codigoEnviado)
+            ElevatedButton(onPressed: gerarCodigo, child: Text('Enviar Codigo'))
+          else ...[
+            TextField(controller: codigoCtrl, decoration: InputDecoration(labelText: 'Codigo de 6 digitos')),
+            ElevatedButton(onPressed: carregando ? null : validarEEntrar, child: Text('Confirmar e Entrar')),
+          ],
+        ]),
       ),
     );
   }
@@ -124,7 +119,7 @@ class _PlanosPixScreenState extends State<PlanosPixScreen> {
     super.dispose();
   }
 
-  Future gerarPix(String token, double valor) async {
+  Future<void> gerarPix(String token, double valor) async {
     final user = FirebaseAuth.instance.currentUser!;
     final res = await http.post(
       Uri.parse('https://mercadopago.com'),
@@ -204,7 +199,7 @@ class AdminDashboardScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text('Painel ADM & Lucros'),
+            title: Text('Painel ADM e Lucros'),
             actions: [
               IconButton(icon: Icon(Icons.playlist_add), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => ImportarCatalogoScreen()))),
               IconButton(icon: Icon(Icons.settings, color: Colors.amber), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => EngrenagemConfigScreen()))),
@@ -225,3 +220,7 @@ class AdminDashboardScreen extends StatelessWidget {
                   if (m['nivel_plano'] == 'essencial') ess++; else comp++;
                 }
               }
+              final repasse = (ess * cEss) + (comp * cComp);
+              return Column(children: [
+                Padding(
+                  padding: EdgeInsets.all(12),

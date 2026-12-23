@@ -10,8 +10,19 @@ workflows:
       - name: Garantir logo oficial SineGo
         script: |
           mkdir -p assets
-          ARQ=$(ls assets/*.png assets/*.jpg assets/*.jpeg 2>/dev/null | head -n 1)
-          if [ -n "$ARQ" ] && [ "$ARQ" != "assets/logo.png" ]; then cp "$ARQ" assets/logo.png; fi
+          IMG=$(find . -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) ! -path "./android/*" ! -path "./ios/*" ! -path "./web/*" ! -path "./build/*" ! -path "./.git/*" | head -n 1)
+          if [ -n "$IMG" ]; then
+            cp "$IMG" assets/logo.png
+          else
+            python3 -c '
+            import zlib, struct
+            w, h = 512, 512
+            raw = b"".join(b"\x00" + b"\xe5\x09\x14\xff" * w for _ in range(h))
+            def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+            png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+            open("assets/logo.png", "wb").write(png)
+            '
+          fi
       - name: Instalar dependencias
         script: flutter pub get
       - name: Gerar icone oficial SineGo

@@ -1,3 +1,29 @@
+name: sinego
+description: Plataforma de Streaming SineGo
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  video_player: ^2.9.2
+  chewie: ^1.8.5
+  http: ^1.2.2
+  qr_flutter: ^4.1.0
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
 flutter_launcher_icons:
   android: true
   ios: false

@@ -3,8 +3,8 @@ import 'package:http/http.dart' as http;
 
 Future<void> carregarCatalogoCompletoInicial() async {
   final col = FirebaseFirestore.instance.collection('catalogo');
-  final check = await col.limit(5).get();
-  if (check.docs.length >= 5) return;
+  final check = await col.limit(3).get();
+  if (check.docs.length >= 3) return;
 
   final List<Map<String, dynamic>> itens = [
     {
@@ -56,7 +56,7 @@ Future<void> carregarCatalogoCompletoInicial() async {
       'stream_url': 'https://googleapis.com',
     },
     {
-      'titulo': 'Charge - Serie Acao Futurista Ep 1',
+      'titulo': 'Charge - Serie Acao Ep 1',
       'categoria': 'Series',
       'local': 'Serie Acao',
       'idioma': 'Dublado',

@@ -1,17 +1,9 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:video_player/video_player.dart';
-import 'package:chewie/chewie.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:http/http.dart' as http;
-
-const String kAdminEmail = "charley_lucas@hotmail.com";
+import 'telas_admin.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,13 +52,12 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   @override
   void initState() {
     super.initState();
-    garantirConfiguracaoInicial();
+    garantirConfig();
   }
 
-  Future<void> garantirConfiguracaoInicial() async {
+  Future<void> garantirConfig() async {
     final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
-    final doc = await docRef.get();
-    if (!doc.exists) {
+    if (!(await docRef.get()).exists) {
       await docRef.set({
         'essencial_mensal': 12.99,
         'essencial_trimestral': 34.90,
@@ -74,59 +65,54 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
         'completo_mensal': 39.90,
         'completo_trimestral': 104.90,
         'completo_anual': 349.90,
-        'custo_fornecedor_essencial': 0.00,
-        'custo_fornecedor_completo': 0.00,
-        'nome_titular': 'SineGo Oficial',
+        'custo_fornecedor_essencial': 0.0,
+        'custo_fornecedor_completo': 0.0,
         'pix_chave': 'sua-chave-pix@email.com',
         'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
-        'suporte_whatsapp': '(62) 99999-9999',
       });
     }
   }
 
-  bool exigePlanoCompleto(String cat) => ['Lancamentos', 'TV Fechada', 'Jogos e Lutas'].contains(cat);
+  bool exigeCompleto(String cat) => ['Lancamentos', 'TV Fechada', 'Jogos e Lutas'].contains(cat);
 
-  Future<void> clicarNoConteudo(Map<String, dynamic> item) async {
+  Future<void> clicarItem(Map<String, dynamic> item) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
       return;
     }
-    final userDoc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-    if (!userDoc.exists) return;
-
-    final dados = userDoc.data()!;
-    final status = dados['status'] ?? 'expirado';
-    final nivelPlano = dados['nivel_plano'] ?? 'essencial';
+    final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
+    if (!doc.exists) return;
+    final dados = doc.data()!;
     final isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
-    final Timestamp? expiraEm = dados['expira_em'];
-    final precisaCompleto = exigePlanoCompleto(item['categoria'] ?? 'Filmes');
+    final status = dados['status'] ?? 'expirado';
+    final nivel = dados['nivel_plano'] ?? 'essencial';
+    final Timestamp? expira = dados['expira_em'];
+    final precisaComp = exigeCompleto(item['categoria'] ?? 'Filmes');
 
     bool liberado = isAdmin || status == 'vitalicio';
-    if (!liberado && expiraEm != null && expiraEm.toDate().isAfter(DateTime.now())) {
-      if (status == 'teste' || nivelPlano == 'completo' || (nivelPlano == 'essencial' && !precisaCompleto)) {
-        liberado = true;
-      }
+    if (!liberado && expira != null && expira.toDate().isAfter(DateTime.now())) {
+      if (status == 'teste' || nivel == 'completo' || (nivel == 'essencial' && !precisaComp)) liberado = true;
     }
     if (!mounted) return;
     if (liberado) {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
     } else {
-      Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaCompleto)));
+      Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaComp)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final largura = MediaQuery.of(context).size.width;
-    final isWatch = largura < 300;
-    final isTV = largura > 750;
-    final filtroAtual = menus[indiceMenu]['filtro'] as String;
+    final larg = MediaQuery.of(context).size.width;
+    final isWatch = larg < 300;
+    final isTV = larg > 750;
+    final filtro = menus[indiceMenu]['filtro'] as String;
 
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, authSnap) {
-        final user = authSnap.data;
+      builder: (context, snap) {
+        final user = snap.data;
         final isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
         return Scaffold(
           appBar: AppBar(
@@ -143,79 +129,68 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen())),
                 ),
               if (!isWatch)
-                Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : PlanosPixScreen())),
-                    icon: Icon(user == null ? Icons.card_giftcard : Icons.workspace_premium, size: 18),
-                    label: Text(user == null ? '7 Dias Gratis / Entrar' : 'Planos VIP'),
-                  ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : PlanosPixScreen())),
+                  child: Text(user == null ? '7 Dias Gratis' : 'Planos VIP'),
                 ),
             ],
           ),
-          body: Row(children: [
-            if (isTV)
-              NavigationRail(
-                backgroundColor: Color(0xFF0E1117),
-                selectedIndex: indiceMenu,
-                onDestinationSelected: (i) => setState(() => indiceMenu = i),
-                labelType: NavigationRailLabelType.all,
-                selectedIconTheme: IconThemeData(color: Color(0xFFE50914)),
-                destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m['icone'] as IconData), label: Text(m['titulo'] as String))).toList(),
-              ),
-            Expanded(
-              child: Column(children: [
-                if (!isTV)
-                  SizedBox(
-                    height: isWatch ? 38 : 48,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      itemCount: menus.length,
-                      itemBuilder: (c, i) => Padding(
-                        padding: EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: isWatch ? 10 : 12)),
-                          selected: indiceMenu == i,
-                          selectedColor: Color(0xFFE50914),
-                          onSelected: (v) => setState(() => indiceMenu = i),
-                        ),
-                      ),
-                    ),
-                  ),
-                Expanded(
-                  child: StreamBuilder<QuerySnapshot>(
-                    stream: filtroAtual == 'Todos'
-                        ? FirebaseFirestore.instance.collection('catalogo').snapshots()
-                        : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtroAtual).snapshots(),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
-                      final docs = snapshot.data!.docs;
-                      if (docs.isEmpty) return Center(child: Text('Nenhum titulo em $filtroAtual ainda.'));
-                      return GridView.builder(
-                        padding: EdgeInsets.all(12),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: isWatch ? 2 : (isTV ? 5 : 3),
-                          childAspectRatio: 0.70,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                        ),
-                        itemCount: docs.length,
-                        itemBuilder: (c, idx) {
-                          final item = docs[idx].data() as Map<String, dynamic>;
-                          return CardMidiaSineGo(
-                            item: item,
-                            isVip: exigePlanoCompleto(item['categoria'] ?? ''),
-                            isWatch: isWatch,
-                            onTap: () => clicarNoConteudo(item),
-                          );
-                        },
-                      );
-                    },
+          body: Column(children: [
+            SizedBox(
+              height: 46,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: menus.length,
+                itemBuilder: (c, i) => Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: Text(menus[i]['titulo'] as String),
+                    selected: indiceMenu == i,
+                    selectedColor: Color(0xFFE50914),
+                    onSelected: (v) => setState(() => indiceMenu = i),
                   ),
                 ),
-              ]),
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<QuerySnapshot>(
+                stream: filtro == 'Todos'
+                    ? FirebaseFirestore.instance.collection('catalogo').snapshots()
+                    : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtro).snapshots(),
+                builder: (context, s) {
+                  if (!s.hasData) return Center(child: CircularProgressIndicator());
+                  final docs = s.data!.docs;
+                  if (docs.isEmpty) return Center(child: Text('Nenhum titulo em $filtro ainda.'));
+                  return GridView.builder(
+                    padding: EdgeInsets.all(10),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: isWatch ? 2 : (isTV ? 5 : 3),
+                      childAspectRatio: 0.72,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                    ),
+                    itemCount: docs.length,
+                    itemBuilder: (c, i) {
+                      final item = docs[i].data() as Map<String, dynamic>;
+                      return InkWell(
+                        onTap: () => clicarItem(item),
+                        child: Container(
+                          decoration: BoxDecoration(color: Color(0xFF151922), borderRadius: BorderRadius.circular(8)),
+                          child: Column(children: [
+                            Expanded(
+                              child: (item['capa_url'] ?? '').toString().isNotEmpty
+                                  ? Image.network(item['capa_url'], fit: BoxFit.cover)
+                                  : Icon(Icons.play_arrow, size: 40),
+                            ),
+                            Padding(padding: EdgeInsets.all(6), child: Text(item['titulo'] ?? '', maxLines: 1)),
+                          ]),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ]),
         );
@@ -223,17 +198,3 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     );
   }
 }
-
-class CardMidiaSineGo extends StatefulWidget {
-  final Map<String, dynamic> item;
-  final bool isVip;
-  final bool isWatch;
-  final VoidCallback onTap;
-  CardMidiaSineGo({required this.item, required this.isVip, required this.isWatch, required this.onTap});
-  @override
-  State<CardMidiaSineGo> createState() => _CardMidiaSineGoState();
-}
-
-class _CardMidiaSineGoState extends State<CardMidiaSineGo> {
-  bool focado = false;
-  @override

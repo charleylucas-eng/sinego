@@ -48,39 +48,20 @@ class _AppLoaderState extends State<AppLoader> {
     return MaterialApp(
       title: 'SineGo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: Color(0xFF0A0C10),
-        primaryColor: Color(0xFFE50914),
-      ),
+      theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Color(0xFF0A0C10), primaryColor: Color(0xFFE50914)),
       home: pronto
-          ? SineGoApp()
+          ? Shortcuts(shortcuts: {LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(), LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent()}, child: VitrinePrincipalScreen())
           : Scaffold(
               backgroundColor: Color(0xFF0A0C10),
               body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Image.asset('assets/logo.png', width: 180, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 80)),
-                    SizedBox(height: 20),
-                    CircularProgressIndicator(color: Color(0xFFE50914)),
-                    if (erroInit.isNotEmpty) Padding(padding: EdgeInsets.all(16), child: Text(erroInit, style: TextStyle(color: Colors.red))),
-                  ],
-                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Image.asset('assets/logo.png', width: 180, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 80)),
+                  SizedBox(height: 20),
+                  CircularProgressIndicator(color: Color(0xFFE50914)),
+                  if (erroInit.isNotEmpty) Padding(padding: EdgeInsets.all(16), child: Text(erroInit, style: TextStyle(color: Colors.red))),
+                ]),
               ),
             ),
-    );
-  }
-}
-
-class SineGoApp extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Shortcuts(
-      shortcuts: {
-        LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(),
-        LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent(),
-      },
-      child: VitrinePrincipalScreen(),
     );
   }
 }
@@ -184,10 +165,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
             ]),
             actions: [
               if (isAdmin)
-                IconButton(
-                  icon: Icon(Icons.admin_panel_settings, color: Colors.amber, size: 28),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen())),
-                ),
+                IconButton(icon: Icon(Icons.admin_panel_settings, color: Colors.amber, size: 28), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen()))),
               if (!isWatch)
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
@@ -202,11 +180,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                 height: isTV ? 150 : 115,
                 width: double.infinity,
                 margin: EdgeInsets.fromLTRB(8, 8, 8, 4),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  color: Color(0xFF151922),
-                  image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover),
-                ),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Color(0xFF151922), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
               ),
             if (!isWatch)
               Padding(
@@ -218,25 +192,12 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                       child: TextField(
                         controller: buscaCtrl,
                         onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
-                        decoration: InputDecoration(
-                          hintText: 'Buscar filme, serie ou cidade/estado...',
-                          hintStyle: TextStyle(fontSize: 12),
-                          prefixIcon: Icon(Icons.search, size: 18),
-                          contentPadding: EdgeInsets.zero,
-                          filled: true,
-                          fillColor: Color(0xFF161A23),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                        ),
+                        decoration: InputDecoration(hintText: 'Buscar filme, serie ou cidade/estado...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
                       ),
                     ),
                   ),
                   SizedBox(width: 6),
-                  DropdownButton<String>(
-                    value: filtroIdioma,
-                    dropdownColor: Color(0xFF161A23),
-                    items: ['Todos', 'Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 12)))).toList(),
-                    onChanged: (v) => setState(() => filtroIdioma = v!),
-                  ),
+                  DropdownButton<String>(value: filtroIdioma, dropdownColor: Color(0xFF161A23), items: ['Todos', 'Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 12)))).toList(), onChanged: (v) => setState(() => filtroIdioma = v!)),
                 ]),
               ),
             SizedBox(
@@ -244,18 +205,13 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 itemCount: menus.length,
-                itemBuilder: (c, i) => Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12)),
-                    selected: indiceMenu == i,
-                    selectedColor: Color(0xFFE50914),
-                    onSelected: (v) => setState(() => indiceMenu = i),
-                  ),
-                ),
+                itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
               ),
             ),
-            Expanded(
-              child: GradeCatalogoWidget(
-                filtroCat: filtroCat,
-                filtroIdioma: filtroIdioma,
+            Expanded(child: GradeCatalogoWidget(filtroCat: filtroCat, filtroIdioma: filtroIdioma, textoBusca: textoBusca, isWatch: isWatch, isTV: isTV, onClicarItem: clicarItem)),
+          ]),
+        );
+      },
+    );
+  }
+}

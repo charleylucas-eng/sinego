@@ -17,9 +17,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp(options: kFirebaseOptions);
-  } catch (e) {
-    debugPrint("Erro Firebase: $e");
-  }
+  } catch (e) {}
   runApp(SineGoApp());
 }
 
@@ -89,9 +87,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
         });
       }
       await carregarCatalogoCompletoInicial();
-    } catch (e) {
-      debugPrint("Aviso inicial: $e");
-    }
+    } catch (e) {}
   }
 
   bool exigeCompleto(String cat) => ['Lancamentos', 'TV Fechada'].contains(cat);
@@ -180,7 +176,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                         controller: buscaCtrl,
                         onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
                         decoration: InputDecoration(
-                          hintText: 'Buscar filme, serie ou cidade/estado (ex: Goias)...',
+                          hintText: 'Buscar filme, serie ou cidade/estado...',
                           hintStyle: TextStyle(fontSize: 12),
                           prefixIcon: Icon(Icons.search, size: 18),
                           contentPadding: EdgeInsets.zero,
@@ -220,7 +216,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               child: StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance.collection('catalogo').snapshots(),
                 builder: (context, s) {
-                  if (s.hasError) return Center(child: Text('Verifique as regras do Firestore no Firebase.'));
+                  if (s.hasError) return Center(child: Text('Verifique as regras do Firestore.'));
                   if (!s.hasData) return Center(child: CircularProgressIndicator());
 
                   final filtrados = s.data!.docs.where((doc) {
@@ -239,3 +235,4 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                   if (filtrados.isEmpty) return Center(child: Text('Carregando catalogo...'));
 
                   return GridView.builder(
+                    padding: EdgeInsets.all(10),

@@ -7,23 +7,25 @@ workflows:
     scripts:
       - name: Gerar estrutura nativa Android
         script: flutter create . --project-name sinego --org com.example
-      - name: Escrever main.dart limpo
+      - name: Gerar main.dart completo
         script: |
-          cat << 'EOF' > lib/main.dart
-          import 'dart:async';
-          import 'dart:convert';
-          import 'dart:math';
-          import 'package:flutter/material.dart';
-          import 'package:flutter/services.dart';
-          import 'package:firebase_core/firebase_core.dart';
-          import 'package:firebase_auth/firebase_auth.dart';
-          import 'package:cloud_firestore/cloud_firestore.dart';
-          import 'package:video_player/video_player.dart';
-          import 'package:chewie/chewie.dart';
-          import 'package:qr_flutter/qr_flutter.dart';
-          import 'package:http/http.dart' as http;
+          python3 -c '
+          import textwrap
+          code = textwrap.dedent("""
+          import "dart:async";
+          import "dart:convert";
+          import "dart:math";
+          import "package:flutter/material.dart";
+          import "package:flutter/services.dart";
+          import "package:firebase_core/firebase_core.dart";
+          import "package:firebase_auth/firebase_auth.dart";
+          import "package:cloud_firestore/cloud_firestore.dart";
+          import "package:video_player/video_player.dart";
+          import "package:chewie/chewie.dart";
+          import "package:qr_flutter/qr_flutter.dart";
+          import "package:http/http.dart" as http;
 
-          const String kAdminEmail = "admin@sinego.com.br";
+          const String kAdminEmail = "charley_lucas@hotmail.com";
 
           void main() async {
             WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +42,7 @@ workflows:
                   LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent(),
                 },
                 child: MaterialApp(
-                  title: 'SineGo',
+                  title: "SineGo",
                   debugShowCheckedModeBanner: false,
                   theme: ThemeData.dark().copyWith(
                     scaffoldBackgroundColor: Color(0xFF0A0C10),
@@ -61,13 +63,13 @@ workflows:
             int indiceMenu = 0;
 
             final List<Map<String, dynamic>> menus = [
-              {'titulo': 'Início', 'icone': Icons.home, 'filtro': 'Todos'},
-              {'titulo': 'Filmes', 'icone': Icons.movie, 'filtro': 'Filmes'},
-              {'titulo': 'Séries', 'icone': Icons.video_library, 'filtro': 'Séries'},
-              {'titulo': 'TV Aberta', 'icone': Icons.tv, 'filtro': 'TV Aberta'},
-              {'titulo': 'Lançamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lançamentos'},
-              {'titulo': 'TV Fechada', 'icone': Icons.live_tv, 'filtro': 'TV Fechada'},
-              {'titulo': 'Jogos & Lutas', 'icone': Icons.sports_soccer, 'filtro': 'Jogos & Lutas'},
+              {"titulo": "Inicio", "icone": Icons.home, "filtro": "Todos"},
+              {"titulo": "Filmes", "icone": Icons.movie, "filtro": "Filmes"},
+              {"titulo": "Series", "icone": Icons.video_library, "filtro": "Series"},
+              {"titulo": "TV Aberta", "icone": Icons.tv, "filtro": "TV Aberta"},
+              {"titulo": "Lancamentos", "icone": Icons.local_fire_department, "filtro": "Lancamentos"},
+              {"titulo": "TV Fechada", "icone": Icons.live_tv, "filtro": "TV Fechada"},
+              {"titulo": "Jogos e Lutas", "icone": Icons.sports_soccer, "filtro": "Jogos e Lutas"},
             ];
 
             @override
@@ -77,28 +79,28 @@ workflows:
             }
 
             Future<void> garantirConfiguracaoInicial() async {
-              final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
+              final docRef = FirebaseFirestore.instance.collection("config_adm").doc("geral");
               final doc = await docRef.get();
               if (!doc.exists) {
                 await docRef.set({
-                  'essencial_mensal': 12.99,
-                  'essencial_trimestral': 34.90,
-                  'essencial_anual': 119.90,
-                  'completo_mensal': 39.90,
-                  'completo_trimestral': 104.90,
-                  'completo_anual': 349.90,
-                  'custo_fornecedor_essencial': 0.00,
-                  'custo_fornecedor_completo': 0.00,
-                  'nome_titular': 'SineGo Oficial',
-                  'pix_chave': 'sua-chave-pix@email.com',
-                  'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
-                  'suporte_whatsapp': '(62) 99999-9999',
+                  "essencial_mensal": 12.99,
+                  "essencial_trimestral": 34.90,
+                  "essencial_anual": 119.90,
+                  "completo_mensal": 39.90,
+                  "completo_trimestral": 104.90,
+                  "completo_anual": 349.90,
+                  "custo_fornecedor_essencial": 0.00,
+                  "custo_fornecedor_completo": 0.00,
+                  "nome_titular": "SineGo Oficial",
+                  "pix_chave": "sua-chave-pix@email.com",
+                  "mp_access_token": "SEU_TOKEN_MERCADO_PAGO_AQUI",
+                  "suporte_whatsapp": "(62) 99999-9999",
                 });
               }
             }
 
             bool exigePlanoCompleto(String categoria) {
-              return ['Lançamentos', 'TV Fechada', 'Jogos & Lutas'].contains(categoria);
+              return ["Lancamentos", "TV Fechada", "Jogos e Lutas"].contains(categoria);
             }
 
             Future<void> clicarNoConteudo(Map<String, dynamic> item) async {
@@ -108,27 +110,27 @@ workflows:
                 return;
               }
 
-              final userDoc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
+              final userDoc = await FirebaseFirestore.instance.collection("usuarios").doc(user.uid).get();
               if (!userDoc.exists) return;
 
               final dados = userDoc.data()!;
-              final String status = dados['status'] ?? 'expirado';
-              final String nivelPlano = dados['nivel_plano'] ?? 'essencial';
-              final bool isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
-              final Timestamp? expiraEm = dados['expira_em'];
+              final String status = dados["status"] ?? "expirado";
+              final String nivelPlano = dados["nivel_plano"] ?? "essencial";
+              final bool isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados["role"] == "admin");
+              final Timestamp? expiraEm = dados["expira_em"];
 
-              final String categoriaItem = item['categoria'] ?? 'Filmes';
+              final String categoriaItem = item["categoria"] ?? "Filmes";
               final bool precisaCompleto = exigePlanoCompleto(categoriaItem);
 
               bool liberado = false;
               bool precisaUpgrade = false;
 
-              if (isAdmin || status == 'vitalicio') {
+              if (isAdmin || status == "vitalicio") {
                 liberado = true;
               } else if (expiraEm != null && expiraEm.toDate().isAfter(DateTime.now())) {
-                if (status == 'teste' || nivelPlano == 'completo') {
+                if (status == "teste" || nivelPlano == "completo") {
                   liberado = true;
-                } else if (nivelPlano == 'essencial' && !precisaCompleto) {
+                } else if (nivelPlano == "essencial" && !precisaCompleto) {
                   liberado = true;
                 } else {
                   precisaUpgrade = true;
@@ -138,22 +140,9 @@ workflows:
               if (!mounted) return;
 
               if (liberado) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (c) => PlayerScreen(
-                      titulo: item['titulo'] ?? 'SineGo',
-                      streamUrl: item['stream_url'] ?? '',
-                    ),
-                  ),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item["titulo"] ?? "SineGo", streamUrl: item["stream_url"] ?? "")));
               } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (c) => PlanosPixScreen(forcarCompleto: precisaUpgrade || precisaCompleto),
-                  ),
-                );
+                Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaUpgrade || precisaCompleto)));
               }
             }
 
@@ -162,7 +151,7 @@ workflows:
               final double largura = MediaQuery.of(context).size.width;
               final bool isWatch = largura < 300;
               final bool isTV = largura > 750;
-              final String filtroAtual = menus[indiceMenu]['filtro'];
+              final String filtroAtual = menus[indiceMenu]["filtro"];
 
               return StreamBuilder<User?>(
                 stream: FirebaseAuth.instance.authStateChanges(),
@@ -177,7 +166,7 @@ workflows:
                         children: [
                           Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28),
                           SizedBox(width: 8),
-                          Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
+                          Text("SineGo", style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
                         ],
                       ),
                       actions: [
@@ -190,9 +179,7 @@ workflows:
                           Padding(
                             padding: EdgeInsets.only(right: 8),
                             child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12,
-                              ),
+                              style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
                               onPressed: () {
                                 if (user == null) {
                                   Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
@@ -201,7 +188,7 @@ workflows:
                                 }
                               },
                               icon: Icon(user == null ? Icons.card_giftcard : Icons.workspace_premium, size: 18),
-                              label: Text(user == null ? '7 Dias Grátis / Entrar' : 'Planos VIP'),
+                              label: Text(user == null ? "7 Dias Gratis / Entrar" : "Planos VIP"),
                             ),
                           ),
                       ],
@@ -216,13 +203,11 @@ workflows:
                             labelType: NavigationRailLabelType.all,
                             selectedIconTheme: IconThemeData(color: Color(0xFFE50914)),
                             selectedLabelTextStyle: TextStyle(color: Color(0xFFE50914), fontWeight: FontWeight.bold),
-                            destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m['icone']), label: Text(m['titulo']))).toList(),
+                            destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m["icone"]), label: Text(m["titulo"]))).toList(),
                           ),
                         Expanded(
-                - name: Instalar dependencias
-        script: flutter pub get
-      - name: Compilar APK Release
-        script: flutter build apk --release
-    artifacts:
-      - build/app/outputs/flutter-apk/app-release.apk
-
+                          child: Column(
+                            children: [
+                              if (!isTV)
+                                SizedBox(
+                                  height: isWatch ? 38 : 48,

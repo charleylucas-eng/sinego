@@ -23,7 +23,7 @@ class SineGoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shortcuts(
-      shortcuts: <LogicalKeySet, Intent>{
+      shortcuts: {
         LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(),
         LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent(),
       },
@@ -47,15 +47,14 @@ class VitrinePrincipalScreen extends StatefulWidget {
 
 class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   int indiceMenu = 0;
-
-  final List<Map<String, dynamic>> menus = [
-    {'titulo': 'Início', 'icone': Icons.home, 'filtro': 'Todos'},
+  final menus = [
+    {'titulo': 'Inicio', 'icone': Icons.home, 'filtro': 'Todos'},
     {'titulo': 'Filmes', 'icone': Icons.movie, 'filtro': 'Filmes'},
-    {'titulo': 'Séries', 'icone': Icons.video_library, 'filtro': 'Séries'},
+    {'titulo': 'Series', 'icone': Icons.video_library, 'filtro': 'Series'},
     {'titulo': 'TV Aberta', 'icone': Icons.tv, 'filtro': 'TV Aberta'},
-    {'titulo': 'Lançamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lançamentos'},
+    {'titulo': 'Lancamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lancamentos'},
     {'titulo': 'TV Fechada', 'icone': Icons.live_tv, 'filtro': 'TV Fechada'},
-    {'titulo': 'Jogos & Lutas', 'icone': Icons.sports_soccer, 'filtro': 'Jogos & Lutas'},
+    {'titulo': 'Jogos e Lutas', 'icone': Icons.sports_soccer, 'filtro': 'Jogos e Lutas'},
   ];
 
   @override
@@ -85,9 +84,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     }
   }
 
-  bool exigePlanoCompleto(String categoria) {
-    return ['Lançamentos', 'TV Fechada', 'Jogos & Lutas'].contains(categoria);
-  }
+  bool exigePlanoCompleto(String cat) => ['Lancamentos', 'TV Fechada', 'Jogos e Lutas'].contains(cat);
 
   Future<void> clicarNoConteudo(Map<String, dynamic> item) async {
     final user = FirebaseAuth.instance.currentUser;
@@ -95,79 +92,50 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
       Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
       return;
     }
-
     final userDoc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
     if (!userDoc.exists) return;
 
     final dados = userDoc.data()!;
-    final String status = dados['status'] ?? 'expirado';
-    final String nivelPlano = dados['nivel_plano'] ?? 'essencial';
-    final bool isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
+    final status = dados['status'] ?? 'expirado';
+    final nivelPlano = dados['nivel_plano'] ?? 'essencial';
+    final isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
     final Timestamp? expiraEm = dados['expira_em'];
+    final precisaCompleto = exigePlanoCompleto(item['categoria'] ?? 'Filmes');
 
-    final String categoriaItem = item['categoria'] ?? 'Filmes';
-    final bool precisaCompleto = exigePlanoCompleto(categoriaItem);
-
-    bool liberado = false;
-    bool precisaUpgrade = false;
-
-    if (isAdmin || status == 'vitalicio') {
-      liberado = true;
-    } else if (expiraEm != null && expiraEm.toDate().isAfter(DateTime.now())) {
-      if (status == 'teste' || nivelPlano == 'completo') {
+    bool liberado = isAdmin || status == 'vitalicio';
+    if (!liberado && expiraEm != null && expiraEm.toDate().isAfter(DateTime.now())) {
+      if (status == 'teste' || nivelPlano == 'completo' || (nivelPlano == 'essencial' && !precisaCompleto)) {
         liberado = true;
-      } else if (nivelPlano == 'essencial' && !precisaCompleto) {
-        liberado = true;
-      } else {
-        precisaUpgrade = true;
       }
     }
-
     if (!mounted) return;
-
     if (liberado) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (c) => PlayerScreen(
-            titulo: item['titulo'] ?? 'SineGo',
-            streamUrl: item['stream_url'] ?? '',
-          ),
-        ),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
     } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (c) => PlanosPixScreen(forcarCompleto: precisaUpgrade || precisaCompleto),
-        ),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaCompleto)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final double largura = MediaQuery.of(context).size.width;
-    final bool isWatch = largura < 300;
-    final bool isTV = largura > 750;
-    final String filtroAtual = menus[indiceMenu]['filtro'];
+    final largura = MediaQuery.of(context).size.width;
+    final isWatch = largura < 300;
+    final isTV = largura > 750;
+    final filtroAtual = menus[indiceMenu]['filtro'] as String;
 
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, authSnap) {
         final user = authSnap.data;
-        final bool isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
-
+        final isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
         return Scaffold(
           appBar: AppBar(
             backgroundColor: Colors.black,
-            title: Row(
-              children: [
-                Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28),
-                SizedBox(width: 8),
-                Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
-              ],
-            ),
+            title: Row(children: [
+              Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28),
+              SizedBox(width: 8),
+              Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
+            ]),
             actions: [
               if (isAdmin)
                 IconButton(
@@ -178,72 +146,94 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                 Padding(
                   padding: EdgeInsets.only(right: 8),
                   child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12,
-                    ),
-                    onPressed: () {
-                      if (user == null) {
-                        Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
-                      } else {
-                        Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen()));
-                      }
-                    },
+                    style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : PlanosPixScreen())),
                     icon: Icon(user == null ? Icons.card_giftcard : Icons.workspace_premium, size: 18),
-                    label: Text(user == null ? '7 Dias Grátis / Entrar' : 'Planos VIP'),
+                    label: Text(user == null ? '7 Dias Gratis / Entrar' : 'Planos VIP'),
                   ),
                 ),
             ],
           ),
-          body: Row(
-            children: [
-              if (isTV)
-                NavigationRail(
-                  backgroundColor: Color(0xFF0E1117),
-                  selectedIndex: indiceMenu,
-                  onDestinationSelected: (i) => setState(() => indiceMenu = i),
-                  labelType: NavigationRailLabelType.all,
-                  selectedIconTheme: IconThemeData(color: Color(0xFFE50914)),
-                  selectedLabelTextStyle: TextStyle(color: Color(0xFFE50914), fontWeight: FontWeight.bold),
-                  destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m['icone']), label: Text(m['titulo']))).toList(),
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    if (!isTV)
-                      SizedBox(
-                        height: isWatch ? 38 : 48,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          itemCount: menus.length,
-                          itemBuilder: (context, i) {
-                            return Padding(
-                              padding: EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                label: Text(menus[i]['titulo'], style: TextStyle(fontSize: isWatch ? 10 : 12)),
-                                selected: indiceMenu == i,
-                                selectedColor: Color(0xFFE50914),
-                                onSelected: (v) => setState(() => indiceMenu = i),
-                              ),
-                            );
-                          },
+          body: Row(children: [
+            if (isTV)
+              NavigationRail(
+                backgroundColor: Color(0xFF0E1117),
+                selectedIndex: indiceMenu,
+                onDestinationSelected: (i) => setState(() => indiceMenu = i),
+                labelType: NavigationRailLabelType.all,
+                selectedIconTheme: IconThemeData(color: Color(0xFFE50914)),
+                destinations: menus.map((m) => NavigationRailDestination(icon: Icon(m['icone'] as IconData), label: Text(m['titulo'] as String))).toList(),
+              ),
+            Expanded(
+              child: Column(children: [
+                if (!isTV)
+                  SizedBox(
+                    height: isWatch ? 38 : 48,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      itemCount: menus.length,
+                      itemBuilder: (c, i) => Padding(
+                        padding: EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: isWatch ? 10 : 12)),
+                          selected: indiceMenu == i,
+                          selectedColor: Color(0xFFE50914),
+                          onSelected: (v) => setState(() => indiceMenu = i),
                         ),
                       ),
-                    Expanded(
-                      child: StreamBuilder<QuerySnapshot>(
-                        stream: filtroAtual == 'Todos'
-                            ? FirebaseFirestore.instance.collection('catalogo').snapshots()
-                            : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtroAtual).snapshots(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
-                          final docs = snapshot.data!.docs;
-                          if (docs.isEmpty) {
-                            return Center(child: Text('Nenhum título em "$filtroAtual" ainda.'));
-                          }
-                          int colunas = isWatch ? 2 : (isTV ? 5 : 3);
-                          return GridView.builder(
-                            padding: EdgeInsets.all(12),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: colunas,
-                              childAspectRatio: 0.70,
-                              crossAxisSpacing: 10,
+                    ),
+                  ),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: filtroAtual == 'Todos'
+                        ? FirebaseFirestore.instance.collection('catalogo').snapshots()
+                        : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtroAtual).snapshots(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) return Center(child: CircularProgressIndicator());
+                      final docs = snapshot.data!.docs;
+                      if (docs.isEmpty) return Center(child: Text('Nenhum titulo em $filtroAtual ainda.'));
+                      return GridView.builder(
+                        padding: EdgeInsets.all(12),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: isWatch ? 2 : (isTV ? 5 : 3),
+                          childAspectRatio: 0.70,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                        ),
+                        itemCount: docs.length,
+                        itemBuilder: (c, idx) {
+                          final item = docs[idx].data() as Map<String, dynamic>;
+                          return CardMidiaSineGo(
+                            item: item,
+                            isVip: exigePlanoCompleto(item['categoria'] ?? ''),
+                            isWatch: isWatch,
+                            onTap: () => clicarNoConteudo(item),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class CardMidiaSineGo extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final bool isVip;
+  final bool isWatch;
+  final VoidCallback onTap;
+  CardMidiaSineGo({required this.item, required this.isVip, required this.isWatch, required this.onTap});
+  @override
+  State<CardMidiaSineGo> createState() => _CardMidiaSineGoState();
+}
+
+class _CardMidiaSineGoState extends State<CardMidiaSineGo> {
+  bool focado = false;
+  @override

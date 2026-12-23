@@ -50,23 +50,28 @@ class VitrinePrincipalScreen extends StatefulWidget {
 
 class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   int indiceMenu = 0;
+  String textoBusca = '';
+  String filtroIdioma = 'Todos';
+  final buscaCtrl = TextEditingController();
+
   final menus = [
-    {'titulo': 'Inicio', 'icone': Icons.home, 'filtro': 'Todos'},
-    {'titulo': 'Filmes', 'icone': Icons.movie, 'filtro': 'Filmes'},
-    {'titulo': 'Series', 'icone': Icons.video_library, 'filtro': 'Series'},
-    {'titulo': 'TV Aberta', 'icone': Icons.tv, 'filtro': 'TV Aberta'},
-    {'titulo': 'Lancamentos', 'icone': Icons.local_fire_department, 'filtro': 'Lancamentos'},
-    {'titulo': 'TV Fechada', 'icone': Icons.live_tv, 'filtro': 'TV Fechada'},
-    {'titulo': 'Jogos e Lutas', 'icone': Icons.sports_soccer, 'filtro': 'Jogos e Lutas'},
+    {'titulo': 'Inicio', 'filtro': 'Todos'},
+    {'titulo': 'Filmes', 'filtro': 'Filmes'},
+    {'titulo': 'Series', 'filtro': 'Series'},
+    {'titulo': 'TV Aberta', 'filtro': 'TV Aberta'},
+    {'titulo': 'TV Mundo', 'filtro': 'TV Mundo'},
+    {'titulo': 'Lancamentos', 'filtro': 'Lancamentos'},
+    {'titulo': 'TV Fechada', 'filtro': 'TV Fechada'},
+    {'titulo': 'Jogos e Lutas', 'filtro': 'Jogos e Lutas'},
   ];
 
   @override
   void initState() {
     super.initState();
-    garantirConfig();
+    garantirConfigECatalogoInicial();
   }
 
-  Future<void> garantirConfig() async {
+  Future<void> garantirConfigECatalogoInicial() async {
     try {
       final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
       if (!(await docRef.get()).exists) {
@@ -83,8 +88,59 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
           'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
         });
       }
+
+      // Se o catalogo estiver vazio, insere automaticamente canais abertos e filmes livres iniciais
+      final catSnap = await FirebaseFirestore.instance.collection('catalogo').limit(1).get();
+      if (catSnap.docs.isEmpty) {
+        final col = FirebaseFirestore.instance.collection('catalogo');
+        final iniciais = [
+          {
+            'titulo': 'Record News Ao Vivo',
+            'categoria': 'TV Aberta',
+            'local': 'Brasil Nacional',
+            'idioma': 'Dublado',
+            'capa_url': 'https://wikimedia.org',
+            'stream_url': 'https://ottera.tv',
+          },
+          {
+            'titulo': 'Canal Gov Brasil',
+            'categoria': 'TV Aberta',
+            'local': 'Brasilia Goias Nacional',
+            'idioma': 'Dublado',
+            'capa_url': 'https://wikimedia.org',
+            'stream_url': 'https://ebc.com.br',
+          },
+          {
+            'titulo': 'NASA TV Live HD',
+            'categoria': 'TV Mundo',
+            'local': 'EUA Internacional',
+            'idioma': 'Legendado',
+            'capa_url': 'https://wikimedia.org',
+            'stream_url': 'https://akamaized.net',
+          },
+          {
+            'titulo': 'Big Buck Bunny Full HD',
+            'categoria': 'Filmes',
+            'local': 'Mundial',
+            'idioma': 'Dublado',
+            'capa_url': 'https://wikimedia.org',
+            'stream_url': 'https://googleapis.com',
+          },
+          {
+            'titulo': 'Tears of Steel Sci-Fi',
+            'categoria': 'Filmes',
+            'local': 'Mundial',
+            'idioma': 'Legendado',
+            'capa_url': 'https://wikimedia.org',
+            'stream_url': 'https://googleapis.com',
+          },
+        ];
+        for (var item in iniciais) {
+          await col.add(item);
+        }
+      }
     } catch (e) {
-      debugPrint("Aviso config: $e");
+      debugPrint("Aviso inicial: $e");
     }
   }
 
@@ -122,7 +178,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     final larg = MediaQuery.of(context).size.width;
     final isWatch = larg < 300;
     final isTV = larg > 750;
-    final filtro = menus[indiceMenu]['filtro'] as String;
+    final filtroCat = menus[indiceMenu]['filtro'] as String;
 
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
@@ -152,65 +208,36 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
             ],
           ),
           body: Column(children: [
-            SizedBox(
-              height: 46,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: menus.length,
-                itemBuilder: (c, i) => Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: Text(menus[i]['titulo'] as String),
-                    selected: indiceMenu == i,
-                    selectedColor: Color(0xFFE50914),
-                    onSelected: (v) => setState(() => indiceMenu = i),
+            // Banner Principal com a sua Logo Neon na Face do App
+            if (!isWatch)
+              Container(
+                height: isTV ? 150 : 115,
+                width: double.infinity,
+                margin: EdgeInsets.fromLTRB(8, 8, 8, 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: Color(0xFF151922),
+                  image: DecorationImage(
+                    image: AssetImage('assets/logo.png'),
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: filtro == 'Todos'
-                    ? FirebaseFirestore.instance.collection('catalogo').snapshots()
-                    : FirebaseFirestore.instance.collection('catalogo').where('categoria', isEqualTo: filtro).snapshots(),
-                builder: (context, s) {
-                  if (s.hasError) return Center(child: Text('Verifique as regras do Firestore no Firebase.'));
-                  if (!s.hasData) return Center(child: CircularProgressIndicator());
-                  final docs = s.data!.docs;
-                  if (docs.isEmpty) return Center(child: Text('Nenhum titulo em $filtro ainda.'));
-                  return GridView.builder(
-                    padding: EdgeInsets.all(10),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: isWatch ? 2 : (isTV ? 5 : 3),
-                      childAspectRatio: 0.72,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
-                    itemCount: docs.length,
-                    itemBuilder: (c, i) {
-                      final item = docs[i].data() as Map<String, dynamic>;
-                      return InkWell(
-                        onTap: () => clicarItem(item),
-                        child: Container(
-                          decoration: BoxDecoration(color: Color(0xFF151922), borderRadius: BorderRadius.circular(8)),
-                          child: Column(children: [
-                            Expanded(
-                              child: (item['capa_url'] ?? '').toString().isNotEmpty
-                                  ? Image.network(item['capa_url'], fit: BoxFit.cover)
-                                  : Icon(Icons.play_arrow, size: 40),
-                            ),
-                            Padding(padding: EdgeInsets.all(6), child: Text(item['titulo'] ?? '', maxLines: 1)),
-                          ]),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ]),
-        );
-      },
-    );
-  }
-}
+
+            // Barra de Pesquisa por Filme, Serie, Idioma ou Cidade/Estado Local
+            if (!isWatch)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: buscaCtrl,
+                        onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
+                        decoration: InputDecoration(
+                          hintText: 'Buscar filme, serie ou cidade/estado (ex: Goias)...',
+                          hintStyle: TextStyle(fontSize: 12),
+                          prefixIcon: Icon(Icons.search, size: 18),
+                          contentPadding: EdgeInsets.zero,
+                          filled: true,

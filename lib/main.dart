@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'telas_admin.dart';
 import 'catalogo_inicial.dart';
+import 'grade_catalogo.dart';
 
 const FirebaseOptions kFirebaseOptions = FirebaseOptions(
   apiKey: "AIzaSyCMpIp9aZ9RKM9hmr7m6gv_Fv7yJyog",
@@ -213,26 +214,18 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               ),
             ),
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance.collection('catalogo').snapshots(),
-                builder: (context, s) {
-                  if (s.hasError) return Center(child: Text('Verifique as regras do Firestore.'));
-                  if (!s.hasData) return Center(child: CircularProgressIndicator());
-
-                  final filtrados = s.data!.docs.where((doc) {
-                    final m = doc.data() as Map<String, dynamic>;
-                    final titulo = (m['titulo'] ?? '').toString().toLowerCase();
-                    final local = (m['local'] ?? '').toString().toLowerCase();
-                    final cat = (m['categoria'] ?? '').toString();
-                    final idioma = (m['idioma'] ?? 'Dublado').toString();
-
-                    final bateCat = filtroCat == 'Todos' || cat == filtroCat;
-                    final bateIdioma = filtroIdioma == 'Todos' || idioma == filtroIdioma;
-                    final bateBusca = textoBusca.isEmpty || titulo.contains(textoBusca) || local.contains(textoBusca);
-                    return bateCat && bateIdioma && bateBusca;
-                  }).toList();
-
-                  if (filtrados.isEmpty) return Center(child: Text('Carregando catalogo...'));
-
-                  return GridView.builder(
-                    padding: EdgeInsets.all(10),
+              child: GradeCatalogoWidget(
+                filtroCat: filtroCat,
+                filtroIdioma: filtroIdioma,
+                textoBusca: textoBusca,
+                isWatch: isWatch,
+                isTV: isTV,
+                onClicarItem: clicarItem,
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}

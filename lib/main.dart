@@ -8,10 +8,10 @@ import 'catalogo_inicial.dart';
 import 'grade_catalogo.dart';
 
 const FirebaseOptions kFirebaseOptions = FirebaseOptions(
-  apiKey: "AIzaSyCMpIp9aZ9RKM9hmr7m6gv_Fv7yJyog",
-  appId: "1:645005075385:android:a90507883da385ee3bbc58",
+  apiKey: "AIzaSyCMZpIr9aZnP9UM3NnrP7m8gp_Fv71y29g",
+  appId: "1:645005075385:android:a90507883da385ee3b8c68",
   messagingSenderId: "645005075385",
-  projectId: "sinego-5b78c",
+  projectId: "sinego-50c78",
 );
 
 void main() {

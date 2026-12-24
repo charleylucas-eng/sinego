@@ -7,11 +7,10 @@ Future<void> carregarCatalogoCompletoInicial() async {
   final check = await col.limit(3).get();
   if (check.docs.length >= 3) return;
 
-  const String gBase = 'https://googleapis.com';
-  const String wBase = 'https://wikimedia.org';
+  final String gBase = 'https://googleapis.com';
+  final String wBase = 'https://wikimedia.org';
 
   final List<Map<String, dynamic>> itens = [
-    // ==================== FILMES COMPLETOS ====================
     {
       'titulo': 'Big Buck Bunny (Animacao HD)',
       'categoria': 'Filmes',
@@ -52,8 +51,6 @@ Future<void> carregarCatalogoCompletoInicial() async {
       'capa_url': '${wBase}e/e8/Elephants_Dream_s5_proog.jpg/440px-Elephants_Dream_s5_proog.jpg',
       'stream_url': '${gBase}ElephantsDream.mp4',
     },
-
-    // ==================== SÉRIES LIVRES ====================
     {
       'titulo': 'Cosmos Laundromat - Temp 1 Ep 1',
       'categoria': 'Series',
@@ -70,8 +67,6 @@ Future<void> carregarCatalogoCompletoInicial() async {
       'capa_url': '${wBase}2/23/Tears_of_Steel_poster.jpg/440px-Tears_of_Steel_poster.jpg',
       'stream_url': '${gBase}ForBiggerEscapes.mp4',
     },
-
-    // ==================== TV ABERTA & MUNDO ====================
     {
       'titulo': 'Record News Ao Vivo',
       'categoria': 'TV Aberta',
@@ -104,7 +99,6 @@ Future<void> carregarCatalogoCompletoInicial() async {
   }
   await batch.commit();
 
-  // Puxa Rádios 24h (Gospel, Sertanejo, Hip-Hop, Pagode e Goiânia)
   final ritmos = [
     {'tag': 'gospel', 'rotulo': 'Gospel / Evangelico 24h'},
     {'tag': 'sertanejo', 'rotulo': 'Sertanejo / Modao 24h'},
@@ -115,7 +109,8 @@ Future<void> carregarCatalogoCompletoInicial() async {
 
   for (var r in ritmos) {
     try {
-      final url = 'https://radio-browser.info{r['tag']}?limit=10&hidebroken=true';
+      final tagAtual = r['tag']!;
+      final url = 'https://radio-browser.info';
       final res = await http.get(Uri.parse(url));
       if (res.statusCode == 200) {
         final List estacoes = jsonDecode(res.body);
@@ -138,7 +133,6 @@ Future<void> carregarCatalogoCompletoInicial() async {
     } catch (_) {}
   }
 
-  // Puxa TVs Abertas do Brasil
   try {
     final res = await http.get(Uri.parse('https://github.io'));
     if (res.statusCode == 200) {

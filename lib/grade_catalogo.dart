@@ -21,7 +21,7 @@ class GradeCatalogoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('catalogo_v4').snapshots(),
+      stream: FirebaseFirestore.instance.collection('catalogo_v5').snapshots(),
       builder: (context, s) {
         if (s.hasError) return Center(child: Text('Verifique as regras do Firestore.'));
         if (!s.hasData) return Center(child: CircularProgressIndicator());

@@ -21,7 +21,7 @@ class GradeCatalogoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('catalogo_v2').snapshots(),
+      stream: FirebaseFirestore.instance.collection('catalogo_v4').snapshots(),
       builder: (context, s) {
         if (s.hasError) return Center(child: Text('Verifique as regras do Firestore.'));
         if (!s.hasData) return Center(child: CircularProgressIndicator());
@@ -61,15 +61,15 @@ class GradeCatalogoWidget extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
                       child: (item['capa_url'] ?? '').toString().isNotEmpty
-                          ? Image.network(item['capa_url'], fit: BoxFit.cover, errorBuilder: (c, e, s) => Icon(Icons.movie, size: 40))
-                          : Icon(Icons.play_arrow, size: 40),
+                          ? Image.network(item['capa_url'], fit: BoxFit.cover, errorBuilder: (c, e, s) => Icon(Icons.play_circle_outline, size: 40, color: Colors.white54))
+                          : Icon(Icons.radio, size: 40, color: Color(0xFFE50914)),
                     ),
                   ),
                   Padding(
                     padding: EdgeInsets.all(6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(item['titulo'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      Text('${item['idioma'] ?? 'Dublado'} • ${item['local'] ?? item['categoria']}', maxLines: 1, style: TextStyle(fontSize: 10, color: Colors.white60)),
+                      Text('${item['local'] ?? item['categoria']}', maxLines: 1, style: TextStyle(fontSize: 10, color: Colors.white60)),
                     ]),
                   ),
                 ]),

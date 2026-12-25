@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'telas_admin.dart';
 import 'catalogo_inicial.dart';
 import 'grade_catalogo.dart';
+import 'tv_garden_view.dart';
 
 const FirebaseOptions kFirebaseOptions = FirebaseOptions(
   apiKey: "AIzaSyCMZpIr9aZnP9UM3NnrP7m8gp_Fv71y29g",
@@ -176,14 +177,14 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
             ],
           ),
           body: Column(children: [
-            if (!isWatch)
+            if (!isWatch && filtroCat != 'TV Mundo')
               Container(
                 height: isTV ? 150 : 115,
                 width: double.infinity,
                 margin: EdgeInsets.fromLTRB(8, 8, 8, 4),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Color(0xFF151922), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
               ),
-            if (!isWatch)
+            if (!isWatch && filtroCat != 'TV Mundo')
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Row(children: [
@@ -209,7 +210,11 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                 itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
               ),
             ),
-            Expanded(child: GradeCatalogoWidget(filtroCat: filtroCat, filtroIdioma: filtroIdioma, textoBusca: textoBusca, isWatch: isWatch, isTV: isTV, onClicarItem: clicarItem)),
+            Expanded(
+              child: filtroCat == 'TV Mundo'
+                  ? TvGardenWidget()
+                  : GradeCatalogoWidget(filtroCat: filtroCat, filtroIdioma: filtroIdioma, textoBusca: textoBusca, isWatch: isWatch, isTV: isTV, onClicarItem: clicarItem),
+            ),
           ]),
         );
       },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -70,36 +71,54 @@ class ImportarCatalogoScreen extends StatefulWidget {
 
 class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
   final tituloCtrl = TextEditingController();
+  final localCtrl = TextEditingController();
   final capaCtrl = TextEditingController();
   final streamCtrl = TextEditingController();
   String cat = 'Filmes';
+  String idioma = 'Dublado';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Adicionar Conteudo')),
+      appBar: AppBar(title: Text('Adicionar Filme, Serie ou Canal')),
       body: ListView(padding: EdgeInsets.all(16), children: [
-        TextField(controller: tituloCtrl, decoration: InputDecoration(labelText: 'Titulo')),
+        TextField(controller: tituloCtrl, decoration: InputDecoration(labelText: 'Titulo do Filme / Serie / Canal')),
+        TextField(controller: localCtrl, decoration: InputDecoration(labelText: 'Genero ou Cidade/Estado')),
         DropdownButton<String>(
           value: cat,
-          items: ['Filmes', 'Series', 'TV Aberta', 'Lancamentos', 'TV Fechada', 'Jogos e Lutas']
+          items: ['Filmes', 'Series', 'TV Aberta', 'Musicas 24h', 'Lancamentos', 'TV Fechada']
               .map((e) => DropdownMenuItem(value: e, child: Text(e)))
               .toList(),
           onChanged: (v) => setState(() => cat = v!),
         ),
-        TextField(controller: capaCtrl, decoration: InputDecoration(labelText: 'URL da Capa')),
-        TextField(controller: streamCtrl, decoration: InputDecoration(labelText: 'URL do Stream (.m3u8/.mp4)')),
+        DropdownButton<String>(
+          value: idioma,
+          items: ['Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          onChanged: (v) => setState(() => idioma = v!),
+        ),
+        TextField(controller: capaCtrl, decoration: InputDecoration(labelText: 'URL da Capa (Opcional para YouTube)')),
+        TextField(controller: streamCtrl, decoration: InputDecoration(labelText: 'Link YouTube, .m3u8 ou .mp4')),
+        SizedBox(height: 14),
         ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
           onPressed: () async {
-            await FirebaseFirestore.instance.collection('catalogo').add({
+            final link = streamCtrl.text.trim();
+            String capa = capaCtrl.text.trim();
+            final ytId = YoutubePlayer.convertUrlToId(link);
+            if (capa.isEmpty && ytId != null) {
+              capa = 'https://img.youtube' + '.com/vi/$ytId/hqdefault.jpg';
+            }
+            await FirebaseFirestore.instance.collection('catalogo_v5').add({
               'titulo': tituloCtrl.text.trim(),
+              'local': localCtrl.text.trim().isEmpty ? cat : localCtrl.text.trim(),
               'categoria': cat,
-              'capa_url': capaCtrl.text.trim(),
-              'stream_url': streamCtrl.text.trim(),
+              'idioma': idioma,
+              'capa_url': capa,
+              'stream_url': link,
             });
             if (mounted) Navigator.pop(context);
           },
-          child: Text('Publicar'),
+          child: Text('Publicar no SineGo'),
         ),
       ]),
     );
@@ -115,20 +134,35 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  late VideoPlayerController vCtrl;
+  VideoPlayerController? vCtrl;
   ChewieController? cCtrl;
+  YoutubePlayerController? ytCtrl;
+  String erroVideo = '';
 
   @override
   void initState() {
     super.initState();
-    vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
-      ..initialize().then((_) => setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl, autoPlay: true)));
+    final ytId = YoutubePlayer.convertUrlToId(widget.streamUrl);
+    if (ytId != null) {
+      ytCtrl = YoutubePlayerController(
+        initialVideoId: ytId,
+        flags: YoutubePlayerFlags(autoPlay: true, mute: false),
+      );
+    } else {
+      vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
+        ..initialize().then((_) {
+          if (mounted) setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl!, autoPlay: true));
+        }).catchError((e) {
+          if (mounted) setState(() => erroVideo = 'Sinal temporariamente indisponivel.');
+        });
+    }
   }
 
   @override
   void dispose() {
-    vCtrl.dispose();
+    vCtrl?.dispose();
     cCtrl?.dispose();
+    ytCtrl?.dispose();
     super.dispose();
   }
 
@@ -136,8 +170,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: Text(widget.titulo)),
-      body: Center(child: cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator()),
+      appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
+      body: Center(
+        child: ytCtrl != null
+            ? YoutubePlayer(controller: ytCtrl!, showVideoProgressIndicator: true)
+            : (erroVideo.isNotEmpty
+                ? Text(erroVideo)
+                : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914)))),
+      ),
     );
   }
 }

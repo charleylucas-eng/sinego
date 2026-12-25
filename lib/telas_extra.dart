@@ -2,7 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+String? extrairIdYoutube(String url) {
+  final reg = RegExp(r'(?:v=|\/)([0-9A-Za-z_-]{11}).*');
+  final match = reg.firstMatch(url);
+  if (url.contains('youtu') && match != null) {
+    return match.group(1);
+  }
+  return null;
+}
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -104,7 +113,7 @@ class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
           onPressed: () async {
             final link = streamCtrl.text.trim();
             String capa = capaCtrl.text.trim();
-            final ytId = YoutubePlayer.convertUrlToId(link);
+            final ytId = extrairIdYoutube(link);
             if (capa.isEmpty && ytId != null) {
               capa = 'https://img.youtube' + '.com/vi/$ytId/hqdefault.jpg';
             }
@@ -136,18 +145,19 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   VideoPlayerController? vCtrl;
   ChewieController? cCtrl;
-  YoutubePlayerController? ytCtrl;
+  WebViewController? webCtrl;
   String erroVideo = '';
 
   @override
   void initState() {
     super.initState();
-    final ytId = YoutubePlayer.convertUrlToId(widget.streamUrl);
+    final ytId = extrairIdYoutube(widget.streamUrl);
     if (ytId != null) {
-      ytCtrl = YoutubePlayerController(
-        initialVideoId: ytId,
-        flags: YoutubePlayerFlags(autoPlay: true, mute: false),
-      );
+      final embedUrl = 'https://www.youtube' + '.com/embed/$ytId?autoplay=1';
+      webCtrl = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.black)
+        ..loadRequest(Uri.parse(embedUrl));
     } else {
       vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
         ..initialize().then((_) {
@@ -162,7 +172,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void dispose() {
     vCtrl?.dispose();
     cCtrl?.dispose();
-    ytCtrl?.dispose();
     super.dispose();
   }
 
@@ -172,8 +181,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       backgroundColor: Colors.black,
       appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
       body: Center(
-        child: ytCtrl != null
-            ? YoutubePlayer(controller: ytCtrl!, showVideoProgressIndicator: true)
+        child: webCtrl != null
+            ? WebViewWidget(controller: webCtrl!)
             : (erroVideo.isNotEmpty
                 ? Text(erroVideo)
                 : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914)))),

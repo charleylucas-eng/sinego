@@ -12,6 +12,7 @@ export 'telas_extra.dart';
 export 'tela_dashboard.dart';
 
 const String kAdminEmail = "charley_lucas@hotmail.com";
+String kSessaoAtualDispositivo = "";
 
 class LoginCodigoScreen extends StatefulWidget {
   @override
@@ -33,11 +34,14 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
     }
     codigoGerado = (100000 + Random().nextInt(900000)).toString();
     setState(() => codigoEnviado = true);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, duration: Duration(seconds: 12), content: Text('Codigo SineGo: $codigoGerado')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, duration: Duration(seconds: 15), content: Text('Codigo SineGo: $codigoGerado')));
   }
 
   Future<void> validarEEntrar() async {
-    if (codigoCtrl.text.trim() != codigoGerado) return;
+    if (codigoCtrl.text.trim() != codigoGerado) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Codigo incorreto!')));
+      return;
+    }
     setState(() => carregando = true);
     try {
       final email = emailCtrl.text.trim();
@@ -49,8 +53,12 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
         cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: senha);
       }
       final uid = cred.user!.uid;
+      final novaSessao = '${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(9999)}';
+      kSessaoAtualDispositivo = novaSessao;
+
       final docRef = FirebaseFirestore.instance.collection('usuarios').doc(uid);
-      if (!(await docRef.get()).exists) {
+      final snap = await docRef.get();
+      if (!snap.exists) {
         final isAdmin = email.toLowerCase() == kAdminEmail.toLowerCase();
         await docRef.set({
           'uid': uid,
@@ -58,10 +66,13 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
           'role': isAdmin ? 'admin' : 'cliente',
           'status': isAdmin ? 'vitalicio' : 'teste',
           'nivel_plano': 'essencial',
-          'plano_atual': isAdmin ? 'Administrador' : '7 Dias Gratis',
+          'plano_atual': isAdmin ? 'Administrador' : '7 Dias Gratis (1 Tela)',
           'valor_pago': 0.0,
+          'session_id': novaSessao,
           'expira_em': Timestamp.fromDate(DateTime.now().add(Duration(days: 7))),
         });
+      } else {
+        await docRef.update({'session_id': novaSessao});
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -75,19 +86,26 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Entrar no SineGo')),
-      body: Padding(
-        padding: EdgeInsets.all(20),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          TextField(controller: emailCtrl, decoration: InputDecoration(labelText: 'E-mail')),
-          TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (6+ digitos)')),
-          SizedBox(height: 16),
-          if (!codigoEnviado)
-            ElevatedButton(onPressed: gerarCodigo, child: Text('Enviar Codigo'))
-          else ...[
-            TextField(controller: codigoCtrl, decoration: InputDecoration(labelText: 'Codigo de 6 digitos')),
-            ElevatedButton(onPressed: carregando ? null : validarEEntrar, child: Text('Confirmar e Entrar')),
-          ],
-        ]),
+      body: Center(
+        child: Container(
+          constraints: BoxConstraints(maxWidth: 400),
+          padding: EdgeInsets.all(20),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('7 Dias Gratis • 1 Aparelho por vez', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+            SizedBox(height: 16),
+            TextField(controller: emailCtrl, decoration: InputDecoration(labelText: 'E-mail', border: OutlineInputBorder())),
+            SizedBox(height: 12),
+            TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (6+ digitos)', border: OutlineInputBorder())),
+            SizedBox(height: 16),
+            if (!codigoEnviado)
+              ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(48)), onPressed: gerarCodigo, child: Text('Enviar Codigo de Verificacao'))
+            else ...[
+              TextField(controller: codigoCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Digite o Codigo de 6 digitos', border: OutlineInputBorder())),
+              SizedBox(height: 12),
+              ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green, minimumSize: Size.fromHeight(48)), onPressed: carregando ? null : validarEEntrar, child: carregando ? CircularProgressIndicator(color: Colors.white) : Text('Confirmar e Entrar')),
+            ],
+          ]),
+        ),
       ),
     );
   }
@@ -105,6 +123,7 @@ class _PlanosPixScreenState extends State<PlanosPixScreen> {
   String ciclo = 'Mensal';
   String? qrPix;
   String? idPag;
+  bool gerando = false;
   Timer? timer;
 
   @override
@@ -120,33 +139,43 @@ class _PlanosPixScreenState extends State<PlanosPixScreen> {
   }
 
   Future<void> gerarPix(String token, double valor) async {
-    final user = FirebaseAuth.instance.currentUser!;
-    final res = await http.post(
-      Uri.parse('https://mercadopago.com'),
-      headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json', 'X-Idempotency-Key': '${user.uid}_${DateTime.now().millisecondsSinceEpoch}'},
-      body: jsonEncode({'transaction_amount': valor, 'description': 'SineGo $cat $ciclo', 'payment_method_id': 'pix', 'payer': {'email': user.email}}),
-    );
-    final data = jsonDecode(res.body);
-    if (res.statusCode == 201) {
-      setState(() {
-        idPag = data['id'].toString();
-        qrPix = data['point_of_interaction']['transaction_data']['qr_code'];
-      });
-      timer = Timer.periodic(Duration(seconds: 4), (t) async {
-        final r = await http.get(Uri.parse('https://mercadopago.com'), headers: {'Authorization': 'Bearer $token'});
-        if (r.statusCode == 200 && jsonDecode(r.body)['status'] == 'approved') {
-          timer?.cancel();
-          final dias = ciclo == 'Trimestral' ? 90 : (ciclo == 'Anual' ? 365 : 30);
-          await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).update({
-            'status': 'ativo',
-            'nivel_plano': cat,
-            'plano_atual': '$cat ($ciclo)',
-            'valor_pago': valor,
-            'expira_em': Timestamp.fromDate(DateTime.now().add(Duration(days: dias))),
-          });
-          if (mounted) Navigator.pop(context);
-        }
-      });
+    setState(() => gerando = true);
+    try {
+      final user = FirebaseAuth.instance.currentUser!;
+      final uri = Uri.https('api.mercadopago' + '.com', '/v1/payments');
+      final res = await http.post(
+        uri,
+        headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json', 'X-Idempotency-Key': '${user.uid}_${DateTime.now().millisecondsSinceEpoch}'},
+        body: jsonEncode({'transaction_amount': valor, 'description': 'SineGo $cat $ciclo', 'payment_method_id': 'pix', 'payer': {'email': user.email}}),
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 201) {
+        setState(() {
+          idPag = data['id'].toString();
+          qrPix = data['point_of_interaction']['transaction_data']['qr_code'];
+        });
+        timer = Timer.periodic(Duration(seconds: 4), (t) async {
+          final r = await http.get(Uri.https('api.mercadopago' + '.com', '/v1/payments/$idPag'), headers: {'Authorization': 'Bearer $token'});
+          if (r.statusCode == 200 && jsonDecode(r.body)['status'] == 'approved') {
+            timer?.cancel();
+            final dias = ciclo == 'Trimestral' ? 90 : (ciclo == 'Anual' ? 365 : 30);
+            await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).update({
+              'status': 'ativo',
+              'nivel_plano': cat,
+              'plano_atual': '${cat == 'completo' ? 'VIP Multi-Telas' : 'Essencial 1 Tela'} ($ciclo)',
+              'valor_pago': valor,
+              'expira_em': Timestamp.fromDate(DateTime.now().add(Duration(days: dias))),
+            });
+            if (mounted) Navigator.pop(context);
+          }
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Configure o Access Token Mercado Pago na Engrenagem ADM.')));
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro PIX: $e')));
+    } finally {
+      if (mounted) setState(() => gerando = false);
     }
   }
 
@@ -163,25 +192,15 @@ class _PlanosPixScreenState extends State<PlanosPixScreen> {
         final val = ciclo == 'Trimestral' ? pT : (ciclo == 'Anual' ? pA : pM);
 
         return Scaffold(
-          appBar: AppBar(title: Text('Assinar SineGo')),
+          appBar: AppBar(title: Text('Assinar SineGo via PIX')),
           body: ListView(padding: EdgeInsets.all(16), children: [
             Row(children: [
-              Expanded(child: ElevatedButton(onPressed: () => setState(() => cat = 'essencial'), child: Text('Essencial (R\$ 12,99+)'))),
+              Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: cat == 'essencial' ? Color(0xFFE50914) : Colors.white12), onPressed: () => setState(() { cat = 'essencial'; qrPix = null; }), child: Text('Essencial (1 Tela)'))),
               SizedBox(width: 8),
-              Expanded(child: ElevatedButton(onPressed: () => setState(() => cat = 'completo'), child: Text('Completo VIP (R\$ 39,90+)'))),
+              Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: cat == 'completo' ? Color(0xFFE50914) : Colors.white12), onPressed: () => setState(() { cat = 'completo'; qrPix = null; }), child: Text('VIP (Multi-Telas)'))),
             ]),
-            ListTile(title: Text('Mensal - R\$ ${pM.toStringAsFixed(2)}'), onTap: () => setState(() => ciclo = 'Mensal')),
-            ListTile(title: Text('Trimestral - R\$ ${pT.toStringAsFixed(2)}'), onTap: () => setState(() => ciclo = 'Trimestral')),
-            ListTile(title: Text('Anual - R\$ ${pA.toStringAsFixed(2)}'), onTap: () => setState(() => ciclo = 'Anual')),
-            ElevatedButton(onPressed: () => gerarPix(cfg['mp_access_token'] ?? '', val), child: Text('Gerar PIX R\$ ${val.toStringAsFixed(2)}')),
-            if (qrPix != null) ...[
-              SizedBox(height: 12),
-              Center(child: Container(color: Colors.white, padding: EdgeInsets.all(8), child: QrImageView(data: qrPix!, size: 180))),
-              ElevatedButton(onPressed: () => Clipboard.setData(ClipboardData(text: qrPix!)), child: Text('Copiar PIX')),
-            ],
-          ]),
-        );
-      },
-    );
-  }
-}
+            SizedBox(height: 10),
+            ListTile(title: Text('Mensal (30 dias) - R\$ ${pM.toStringAsFixed(2)}'), trailing: Icon(ciclo == 'Mensal' ? Icons.check_circle : Icons.circle_outlined, color: Color(0xFFE50914)), onTap: () => setState(() { ciclo = 'Mensal'; qrPix = null; })),
+            ListTile(title: Text('Trimestral (90 dias) - R\$ ${pT.toStringAsFixed(2)}'), trailing: Icon(ciclo == 'Trimestral' ? Icons.check_circle : Icons.circle_outlined, color: Color(0xFFE50914)), onTap: () => setState(() { ciclo = 'Trimestral'; qrPix = null; })),
+            ListTile(title: Text('Anual (365 dias) - R\$ ${pA.toStringAsFixed(2)}'), trailing: Icon(ciclo == 'Anual' ? Icons.check_circle : Icons.circle_outlined, color: Color(0xFFE50914)), onTap: () => setState(() { ciclo = 'Anual'; qrPix = null; })),
+            SizedBox(height: 12),

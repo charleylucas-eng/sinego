@@ -1,8 +1,53 @@
 List<Map<String, dynamic>> obterItensInstantaneos() {
   final g = 'https://commondatastorage.googleapis' + '.com/gtv-videos-bucket/sample/';
   final w = 'https://upload.wikimedia' + '.org/wikipedia/commons/thumb/';
+  final yt = 'https://www.youtube' + '.com/watch?v=';
+  final ytImg = 'https://img.youtube' + '.com/vi/';
 
   return [
+    // ==================== TV LOCAL GOIÂNIA / GOIÁS & ABERTA BRASIL ====================
+    {
+      'titulo': 'Record News / Record Goias',
+      'categoria': 'TV Aberta',
+      'local': 'Goiania Goias Brasil',
+      'idioma': 'Dublado',
+      'capa_url': 'https://upload.wikimedia' + '.org/wikipedia/pt/thumb/7/75/Logotipo_da_Record_News.png/440px-Logotipo_da_Record_News.png',
+      'stream_url': 'https://ads.ottera' + '.tv/playlist.m3u8?network_id=2116',
+    },
+    {
+      'titulo': 'TV Brasil Central (TBC Goiania)',
+      'categoria': 'TV Aberta',
+      'local': 'Goiania Goias Ao Vivo',
+      'idioma': 'Dublado',
+      'capa_url': '${w}1/11/Canal_Gov_logo.png/440px-Canal_Gov_logo.png',
+      'stream_url': 'https://canalgov-stream.ebc' + '.com.br/index.m3u8',
+    },
+    {
+      'titulo': 'TV Alego Goias Ao Vivo',
+      'categoria': 'TV Aberta',
+      'local': 'Goiania Goias Legislativa',
+      'idioma': 'Dublado',
+      'capa_url': '${w}1/11/Canal_Gov_logo.png/440px-Canal_Gov_logo.png',
+      'stream_url': '${yt}jfKfPfyJRdk',
+    },
+    {
+      'titulo': 'SBT News Ao Vivo Brasil',
+      'categoria': 'TV Aberta',
+      'local': 'Goiania Sao Paulo Nacional',
+      'idioma': 'Dublado',
+      'capa_url': '${w}4/41/SBT_logo_2014.svg/440px-SBT_logo_2014.svg.png',
+      'stream_url': '${yt}4xDzrJKXOOY',
+    },
+    {
+      'titulo': 'Band Jornalismo Ao Vivo',
+      'categoria': 'TV Aberta',
+      'local': 'Goiania Brasil Nacional',
+      'idioma': 'Dublado',
+      'capa_url': '${w}2/26/Rede_Bandeirantes_logo_2011.svg/440px-Rede_Bandeirantes_logo_2011.svg.png',
+      'stream_url': '${yt}rUxyKA_-grg',
+    },
+
+    // ==================== FILMES COMPLETOS (DUBLADOS & LEGENDADOS) ====================
     {
       'titulo': 'Big Buck Bunny (Animacao HD)',
       'categoria': 'Filmes',
@@ -43,6 +88,8 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'capa_url': '${w}e/e8/Elephants_Dream_s5_proog.jpg/440px-Elephants_Dream_s5_proog.jpg',
       'stream_url': '${g}ElephantsDream.mp4',
     },
+
+    // ==================== SÉRIES LIVRES ====================
     {
       'titulo': 'Cosmos Laundromat - Temp 1 Ep 1',
       'categoria': 'Series',
@@ -67,34 +114,12 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'capa_url': '${w}8/8f/Sintel_poster.jpg/440px-Sintel_poster.jpg',
       'stream_url': '${g}ForBiggerFun.mp4',
     },
-    {
-      'titulo': 'Record News Ao Vivo',
-      'categoria': 'TV Aberta',
-      'local': 'Brasil Goias Nacional',
-      'idioma': 'Dublado',
-      'capa_url': 'https://upload.wikimedia' + '.org/wikipedia/pt/thumb/7/75/Logotipo_da_Record_News.png/440px-Logotipo_da_Record_News.png',
-      'stream_url': 'https://ads.ottera' + '.tv/playlist.m3u8?network_id=2116',
-    },
-    {
-      'titulo': 'Canal Gov Brasil Ao Vivo',
-      'categoria': 'TV Aberta',
-      'local': 'Brasilia Goias Nacional',
-      'idioma': 'Dublado',
-      'capa_url': '${w}1/11/Canal_Gov_logo.png/440px-Canal_Gov_logo.png',
-      'stream_url': 'https://canalgov-stream.ebc' + '.com.br/index.m3u8',
-    },
-    {
-      'titulo': 'NASA TV International HD',
-      'categoria': 'TV Mundo',
-      'local': 'EUA Espaco Ao Vivo',
-      'idioma': 'Legendado',
-      'capa_url': '${w}e/e5/NASA_logo.svg/440px-NASA_logo.svg.png',
-      'stream_url': 'https://ntv1.akamaized' + '.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8',
-    },
+
+    // ==================== MÚSICAS & RÁDIOS 24H (TODOS OS RITMOS) ====================
     {
       'titulo': 'Radio Gospel Adoracao 24h',
       'categoria': 'Musicas 24h',
-      'local': 'Evangelico / Gospel',
+      'local': 'Evangelico / Gospel Goias',
       'idioma': 'Dublado',
       'capa_url': '',
       'stream_url': 'https://stream.zeno' + '.fm/0r0xa792kwzuv',
@@ -102,7 +127,7 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
     {
       'titulo': 'Radio Sertanejo Modao 24h',
       'categoria': 'Musicas 24h',
-      'local': 'Sertanejo / Goias',
+      'local': 'Sertanejo / Goiania Goias',
       'idioma': 'Dublado',
       'capa_url': '',
       'stream_url': 'https://stream.zeno' + '.fm/f3wvbbqmdg8uv',
@@ -125,11 +150,3 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
     },
   ];
 }
-{
-  'titulo': 'O Chamado da Floresta (Filme Completo Dublado)',
-  'categoria': 'Filmes',
-  'local': 'Aventura / Dublado',
-  'idioma': 'Dublado',
-  'capa_url': 'https://img.youtube' + '.com/vi/M7lc1UVf-VE/hqdefault.jpg',
-  'stream_url': 'https://www.youtube' + '.com/watch?v=M7lc1UVf-VE',
-},

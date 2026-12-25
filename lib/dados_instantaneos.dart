@@ -125,3 +125,11 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
     },
   ];
 }
+{
+  'titulo': 'O Chamado da Floresta (Filme Completo Dublado)',
+  'categoria': 'Filmes',
+  'local': 'Aventura / Dublado',
+  'idioma': 'Dublado',
+  'capa_url': 'https://img.youtube' + '.com/vi/M7lc1UVf-VE/hqdefault.jpg',
+  'stream_url': 'https://www.youtube' + '.com/watch?v=M7lc1UVf-VE',
+},

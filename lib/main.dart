@@ -27,7 +27,6 @@ class AppLoader extends StatefulWidget {
 
 class _AppLoaderState extends State<AppLoader> {
   bool pronto = false;
-  String erroInit = '';
 
   @override
   void initState() {
@@ -40,7 +39,7 @@ class _AppLoaderState extends State<AppLoader> {
       await Firebase.initializeApp(options: kFirebaseOptions);
       if (mounted) setState(() => pronto = true);
     } catch (e) {
-      if (mounted) setState(() => erroInit = e.toString());
+      if (mounted) setState(() => pronto = true);
     }
   }
 
@@ -52,17 +51,7 @@ class _AppLoaderState extends State<AppLoader> {
       theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Color(0xFF0A0C10), primaryColor: Color(0xFFE50914)),
       home: pronto
           ? Shortcuts(shortcuts: {LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(), LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent()}, child: VitrinePrincipalScreen())
-          : Scaffold(
-              backgroundColor: Color(0xFF0A0C10),
-              body: Center(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Image.asset('assets/logo.png', width: 180, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 80)),
-                  SizedBox(height: 20),
-                  CircularProgressIndicator(color: Color(0xFFE50914)),
-                  if (erroInit.isNotEmpty) Padding(padding: EdgeInsets.all(16), child: Text(erroInit, style: TextStyle(color: Colors.red))),
-                ]),
-              ),
-            ),
+          : Scaffold(backgroundColor: Color(0xFF0A0C10), body: Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))),
     );
   }
 }
@@ -124,19 +113,26 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
       Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
       return;
     }
+
     final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-    if (!doc.exists) return;
-    final dados = doc.data()!;
+    final dados = doc.data() ?? {};
     final isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
     final status = dados['status'] ?? 'expirado';
     final nivel = dados['nivel_plano'] ?? 'essencial';
     final Timestamp? expira = dados['expira_em'];
     final precisaComp = exigeCompleto(item['categoria'] ?? 'Filmes');
 
+    if (!isAdmin && nivel == 'essencial' && kSessaoAtualDispositivo.isNotEmpty && dados['session_id'] != null && dados['session_id'] != kSessaoAtualDispositivo) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Conta conectada em outro aparelho! Assine o VIP para multi-telas.')));
+      Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: true)));
+      return;
+    }
+
     bool liberado = isAdmin || status == 'vitalicio';
     if (!liberado && expira != null && expira.toDate().isAfter(DateTime.now())) {
       if (status == 'teste' || nivel == 'completo' || (nivel == 'essencial' && !precisaComp)) liberado = true;
     }
+
     if (!mounted) return;
     if (liberado) {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
@@ -171,15 +167,15 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               if (!isWatch)
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : PlanosPixScreen())),
-                  child: Text(user == null ? '7 Dias Gratis' : 'Planos VIP'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : (isAdmin ? AdminDashboardScreen() : PlanosPixScreen()))),
+                  child: Text(user == null ? '7 Dias Gratis' : (isAdmin ? 'Painel ADM' : 'Planos VIP')),
                 ),
             ],
           ),
           body: Column(children: [
             if (!isWatch && filtroCat != 'TV Mundo')
               Container(
-                height: isTV ? 150 : 115,
+                height: isTV ? 140 : 105,
                 width: double.infinity,
                 margin: EdgeInsets.fromLTRB(8, 8, 8, 4),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Color(0xFF151922), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
@@ -190,11 +186,11 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                 child: Row(children: [
                   Expanded(
                     child: SizedBox(
-                      height: 40,
+                      height: 38,
                       child: TextField(
                         controller: buscaCtrl,
                         onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
-                        decoration: InputDecoration(hintText: 'Buscar filme, serie, ritmo ou cidade...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
+                        decoration: InputDecoration(hintText: 'Buscar filme, serie, ritmo ou estado...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
                       ),
                     ),
                   ),
@@ -203,7 +199,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                 ]),
               ),
             SizedBox(
-              height: 42,
+              height: 40,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 itemCount: menus.length,
@@ -220,8 +216,4 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
       },
     );
   }
-await Firebase.initializeApp(
-  options: const FirebaseOptions(
-    ...
-  ),
-);
+}

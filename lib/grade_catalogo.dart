@@ -20,6 +20,26 @@ class GradeCatalogoWidget extends StatefulWidget {
 
 class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   final List<Map<String, dynamic>> itensLocais = [];
+  String subGeneroSelecionado = 'Destaques';
+
+  final List<Map<String, String>> generosFilmes = [
+    {'nome': 'Destaques', 'busca': ''},
+    {'nome': 'Acao & Crimes', 'busca': 'filme completo dublado acao'},
+    {'nome': 'Romance', 'busca': 'filme completo dublado romance'},
+    {'nome': 'Ficcao & Fantasia', 'busca': 'filme completo dublado ficcao cientifica'},
+    {'nome': 'Terror & Suspense', 'busca': 'filme completo dublado terror suspense'},
+    {'nome': 'Comedia', 'busca': 'filme completo dublado comedia'},
+    {'nome': 'Desenhos & Infantil', 'busca': 'filme completo dublado desenho animacao'},
+  ];
+
+  final List<Map<String, String>> generosSeries = [
+    {'nome': 'Destaques', 'busca': ''},
+    {'nome': 'Series Coreanas', 'busca': 'dorama coreano completo dublado'},
+    {'nome': 'Series Acao', 'busca': 'serie completa dublada em portugues acao'},
+    {'nome': 'Series Romance', 'busca': 'serie completa dublada em portugues romance'},
+    {'nome': 'Series Ficcao', 'busca': 'serie completa dublada em portugues ficcao'},
+    {'nome': 'Novelas & Dramas', 'busca': 'novela completa dublada em portugues'},
+  ];
 
   @override
   void initState() {
@@ -55,6 +75,20 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         if (mounted) setState(() {});
       }
     } catch (_) {}
+  }
+
+  void abrirAcervoInfinito(String termoBusca, String tituloTela) {
+    final q = Uri.encodeComponent(termoBusca);
+    final urlYt = 'https://m.youtube' + '.com/results?search_query=$q';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (c) => Scaffold(
+          appBar: AppBar(title: Text(tituloTela), backgroundColor: Colors.black),
+          body: TvGardenWidget(urlInicial: urlYt),
+        ),
+      ),
+    );
   }
 
   Widget cardCapa(Map<String, dynamic> item, {double largura = 122}) {
@@ -95,15 +129,22 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     );
   }
 
-  Widget secaoHorizontal(String titulo, List<Map<String, dynamic>> lista) {
+  Widget secaoHorizontal(String titulo, List<Map<String, dynamic>> lista, {String? termoVerMais}) {
     if (lista.isEmpty) return SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: EdgeInsets.fromLTRB(12, 12, 12, 6),
-        child: Row(children: [
-          Container(width: 4, height: 16, color: Color(0xFFE50914)),
-          SizedBox(width: 8),
-          Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Row(children: [
+            Container(width: 4, height: 16, color: Color(0xFFE50914)),
+            SizedBox(width: 8),
+            Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+          ]),
+          if (termoVerMais != null)
+            InkWell(
+              onTap: () => abrirAcervoInfinito(termoVerMais, titulo),
+              child: Text('Ver +1.000 >', style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
         ]),
       ),
       SizedBox(
@@ -121,7 +162,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('catalogo_v5').snapshots(),
+      stream: FirebaseFirestore.instance.collection('catalogo_v6').snapshots(),
       builder: (context, s) {
         final List<Map<String, dynamic>> todos = [...itensLocais];
         if (s.hasData) {
@@ -130,7 +171,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
           }
         }
 
-        // Tela Inicial Organizada por Gêneros (Estilo Oldflix / YouCine)
+        // Tela Inicial Organizada por Gêneros com botão "+1.000"
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           final acao = todos.where((m) => m['genero'] == 'Acao & Crimes').toList();
           final coreanas = todos.where((m) => m['genero'] == 'Series Coreanas').toList();
@@ -140,14 +181,17 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
           final musicas = todos.where((m) => m['categoria'] == 'Musicas 24h').toList();
 
           return ListView(padding: EdgeInsets.only(bottom: 20), children: [
-            secaoHorizontal('Acao, Crimes & Aventuras', acao),
-            secaoHorizontal('Series Coreanas em Alta (Doramas)', coreanas),
-            secaoHorizontal('Ficcao Cientifica, Fantasia & Classicos', ficcao),
-            secaoHorizontal('Series Completas', series),
+            secaoHorizontal('Acao, Crimes & Aventuras', acao, termoVerMais: 'filme completo dublado acao'),
+            secaoHorizontal('Series Coreanas em Alta (Doramas)', coreanas, termoVerMais: 'dorama coreano completo dublado'),
+            secaoHorizontal('Ficcao Cientifica & Fantasia', ficcao, termoVerMais: 'filme completo dublado ficcao cientifica'),
+            secaoHorizontal('Series Completas Dubladas', series, termoVerMais: 'serie completa dublada em portugues'),
             secaoHorizontal('TV Aberta Local & Nacional', tvs),
             secaoHorizontal('Radios & Musicas 24h', musicas),
           ]);
         }
+
+        final isFilmesOuSeries = widget.filtroCat == 'Filmes' || widget.filtroCat == 'Series';
+        final listaGeneros = widget.filtroCat == 'Filmes' ? generosFilmes : generosSeries;
 
         final filtrados = todos.where((m) {
           final titulo = (m['titulo'] ?? '').toString().toLowerCase();
@@ -160,30 +204,12 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         }).toList();
 
         return Column(children: [
-          if (widget.textoBusca.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(38)),
-                onPressed: () {
-                  final q = Uri.encodeComponent('${widget.textoBusca} filme completo dublado');
-                  final urlYt = 'https://m.youtube' + '.com/results?search_query=$q';
-                  Navigator.push(context, MaterialPageRoute(builder: (c) => Scaffold(appBar: AppBar(title: Text('Acervo: ${widget.textoBusca}')), body: TvGardenWidget(urlInicial: urlYt))));
-                },
-                icon: Icon(Icons.play_circle_fill),
-                label: Text('Buscar "${widget.textoBusca}" no Acervo Completo'),
-              ),
-            ),
-          Expanded(
-            child: GridView.builder(
-              padding: EdgeInsets.all(10),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8),
-              itemCount: filtrados.length,
-              itemBuilder: (c, i) => cardCapa(filtrados[i]),
-            ),
-          ),
-        ]);
-      },
-    );
-  }
-}
+          // Menu de Sub-Gêneros quando clicar em Filmes ou Séries (Ação, Romance, Ficção, Coreanas, etc.)
+          if (isFilmesOuSeries)
+            SizedBox(
+              height: 44,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                itemCount: listaGeneros.length,
+                itemBuilder: (c, i) {

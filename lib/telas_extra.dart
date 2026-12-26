@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:http/http.dart' as http;
+import 'tv_garden_view.dart';
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -155,18 +156,29 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   VideoPlayerController? vCtrl;
   ChewieController? cCtrl;
-  String erroVideo = '';
+  bool usarPortal = false;
+  String urlPortal = '';
 
   @override
   void initState() {
     super.initState();
     WakelockPlus.enable();
-    vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl), httpHeaders: {'User-Agent': 'Mozilla/5.0'})
-      ..initialize().then((_) {
-        if (mounted) setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl!, autoPlay: true, allowedScreenSleep: false));
-      }).catchError((e) {
-        if (mounted) setState(() => erroVideo = 'Canal ou filme fora do ar no momento.');
-      });
+    if (widget.streamUrl.startsWith('PORTAL:')) {
+      usarPortal = true;
+      urlPortal = widget.streamUrl.replaceFirst('PORTAL:', '');
+    } else {
+      vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
+        ..initialize().then((_) {
+          if (mounted) setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl!, autoPlay: true, allowedScreenSleep: false));
+        }).catchError((e) {
+          if (mounted) {
+            setState(() {
+              usarPortal = true;
+              urlPortal = 'https://pluto' + '.tv/br/on-demand';
+            });
+          }
+        });
+    }
   }
 
   @override
@@ -182,7 +194,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
-      body: Center(child: erroVideo.isNotEmpty ? Text(erroVideo) : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914)))),
+      body: usarPortal
+          ? TvGardenWidget(urlInicial: urlPortal)
+          : Center(child: cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914))),
     );
   }
 }

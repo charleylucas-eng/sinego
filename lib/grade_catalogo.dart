@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'dados_instantaneos.dart';
+import 'detalhes_item.dart';
 
 class GradeCatalogoWidget extends StatefulWidget {
   final String filtroCat;
@@ -53,63 +54,10 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     } catch (_) {}
   }
 
-  void abrirDetalhes(Map<String, dynamic> item) {
-    if (item['categoria'] == 'TV Aberta' || item['categoria'] == 'Musicas 24h') {
-      widget.onClicarItem(item);
-      return;
-    }
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Color(0xFF12161F),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => Padding(
-        padding: EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item['capa_url'] ?? '', width: 90, height: 130, fit: BoxFit.cover, errorBuilder: (c, e, s) => Image.asset('assets/logo.png', width: 90, height: 130, fit: BoxFit.cover))),
-            SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item['titulo'] ?? '', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              SizedBox(height: 6),
-              Text('${item['genero'] ?? item['categoria']} • ${item['idioma'] ?? 'HD'}', style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text(item['sinopse'] ?? 'Disponivel em HD no SineGo.', maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white70, fontSize: 12)),
-            ])),
-          ]),
-          SizedBox(height: 16),
-          ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(46)), onPressed: () { Navigator.pop(c); widget.onClicarItem(item); }, icon: Icon(Icons.play_arrow), label: Text('ASSISTIR AGORA', style: TextStyle(fontWeight: FontWeight.bold))),
-        ]),
-      ),
-    );
-  }
-
-  Widget bannerHero(Map<String, dynamic> d) {
-    return InkWell(
-      onTap: () => abrirDetalhes(d),
-      child: Container(
-        height: widget.isTV ? 210 : 175,
-        margin: EdgeInsets.fromLTRB(12, 8, 12, 6),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
-        child: Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withOpacity(0.92)])),
-          padding: EdgeInsets.all(14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: Color(0xFFE50914), borderRadius: BorderRadius.circular(4)), child: Text('5 DIAS GRATIS • TOP 1 HOJE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold))),
-              SizedBox(height: 4),
-              Text(d['titulo'] ?? 'SineGo', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-            ])),
-            ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black), onPressed: () => abrirDetalhes(d), icon: Icon(Icons.play_arrow), label: Text('Assistir', style: TextStyle(fontWeight: FontWeight.bold))),
-          ]),
-        ),
-      ),
-    );
-  }
-
   Widget cardCapa(Map<String, dynamic> item, {double larg = 120}) {
     final capa = (item['capa_url'] ?? '').toString();
     return InkWell(
-      onTap: () => abrirDetalhes(item),
+      onTap: () => mostrarDetalhesItem(context, item, widget.onClicarItem),
       child: Container(
         width: larg,
         margin: EdgeInsets.only(right: 10),
@@ -138,7 +86,6 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         final todos = [if (s.hasData) ...s.data!.docs.map((d) => d.data() as Map<String, dynamic>), ...itensLocais];
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           return ListView(padding: EdgeInsets.only(bottom: 24), children: [
-            if (!widget.isWatch && todos.isNotEmpty) bannerHero(todos[0]),
             secao('Lancamentos & Mais Assistidos', todos.where((m) => m['categoria'] == 'Lancamentos' || m['genero'] == 'Acao & Crimes').toList()),
             secao('Ficcao Cientifica & Fantasia', todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList()),
             secao('Series Coreanas & Dramas', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
@@ -153,3 +100,9 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         return Column(children: [
           if (isFS)
             SizedBox(height: 44, child: ListView.builder(scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), itemCount: gens.length, itemBuilder: (c, i) => Padding(padding: EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(gens[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), selected: subGenero == gens[i], selectedColor: Colors.amber, onSelected: (_) => setState(() => subGenero = gens[i]))))),
+          Expanded(child: GridView.builder(padding: EdgeInsets.all(10), gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8), itemCount: filtrados.length, itemBuilder: (c, i) => cardCapa(filtrados[i]))),
+        ]);
+      },
+    );
+  }
+}

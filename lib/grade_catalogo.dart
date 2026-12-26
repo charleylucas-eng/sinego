@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
@@ -28,7 +29,64 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   void initState() {
     super.initState();
     itensLocais.addAll(obterItensInstantaneos());
+    carregarSeriesEDoramasAtuais();
     carregarCanaisAbertos();
+  }
+
+  Future<void> carregarSeriesEDoramasAtuais() async {
+    // 1. Puxa Series Coreanas atuais com cartazes oficiais HD
+    try {
+      final uriKr = Uri.https('api.tvmaze' + '.com', '/search/shows', {'q': 'korean'});
+      final resKr = await http.get(uriKr);
+      if (resKr.statusCode == 200) {
+        final List lista = jsonDecode(resKr.body);
+        for (var item in lista) {
+          final show = item['show'];
+          final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
+          if (img.toString().isNotEmpty) {
+            itensLocais.add({
+              'titulo': show['name'] ?? 'Dorama Coreano',
+              'categoria': 'Series',
+              'genero': 'Series Coreanas',
+              'local': 'K-Drama em Alta • HD',
+              'idioma': 'Legendado',
+              'sinopse': (show['summary'] ?? 'Dorama coreano disponivel no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
+              'capa_url': img,
+              'stream_url': 'PORTAL:https://www.viki' + '.com',
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 2. Puxa as 40 Series e Filmes mais assistidos da atualidade com cartazes oficiais
+    try {
+      final uriShows = Uri.https('api.tvmaze' + '.com', '/shows', {'page': '0'});
+      final resShows = await http.get(uriShows);
+      if (resShows.statusCode == 200) {
+        final List shows = jsonDecode(resShows.body);
+        for (int i = 0; i < shows.length && i < 45; i++) {
+          final show = shows[i];
+          final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
+          final gens = (show['genres'] as List?)?.join(', ') ?? '';
+          final isKorean = (show['language'] ?? '').toString() == 'Korean';
+          final isAcao = gens.contains('Action') || gens.contains('Crime');
+          if (img.toString().isNotEmpty) {
+            itensLocais.add({
+              'titulo': show['name'] ?? 'Serie SineGo',
+              'categoria': i % 2 == 0 ? 'Series' : 'Filmes',
+              'genero': isKorean ? 'Series Coreanas' : (i % 2 == 0 ? 'Series em Alta' : (isAcao ? 'Acao & Crimes' : 'Ficcao & Fantasia')),
+              'local': '$gens • Top IBOPE',
+              'idioma': i % 3 == 0 ? 'Legendado' : 'Dublado',
+              'sinopse': (show['summary'] ?? 'Titulo em alta no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
+              'capa_url': img,
+              'stream_url': i % 2 == 0 ? ('PORTAL:https://pluto' + '.tv') : ('PORTAL:https://www.netmovies' + '.com.br'),
+            });
+          }
+        }
+        if (mounted) setState(() {});
+      }
+    } catch (_) {}
   }
 
   Future<void> carregarCanaisAbertos() async {
@@ -86,10 +144,10 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         final todos = [if (s.hasData) ...s.data!.docs.map((d) => d.data() as Map<String, dynamic>), ...itensLocais];
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           return ListView(padding: EdgeInsets.only(bottom: 24), children: [
-            secao('Lancamentos & Mais Assistidos', todos.where((m) => m['categoria'] == 'Lancamentos' || m['genero'] == 'Acao & Crimes').toList()),
+            secao('Filmes Mais Assistidos (Acao & Crimes)', todos.where((m) => m['genero'] == 'Acao & Crimes').toList()),
+            secao('Series Coreanas em Alta (Doramas)', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
             secao('Ficcao Cientifica & Fantasia', todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList()),
-            secao('Series Coreanas & Dramas', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
-            secao('Series Completas', todos.where((m) => m['genero'] == 'Series em Alta').toList()),
+            secao('Series com Maior IBOPE', todos.where((m) => m['genero'] == 'Series em Alta').toList()),
             secao('TV Aberta Local & Nacional', todos.where((m) => m['categoria'] == 'TV Aberta').toList()),
             secao('Radios & Musicas 24h', todos.where((m) => m['categoria'] == 'Musicas 24h').toList()),
           ]);

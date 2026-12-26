@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
@@ -28,32 +27,10 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   void initState() {
     super.initState();
     itensLocais.addAll(obterItensInstantaneos());
-    carregarAcervoReais();
+    carregarCanaisAbertos();
   }
 
-  Future<void> carregarAcervoReais() async {
-    final cols = [
-      {'q': 'collection:feature_films AND mediatype:movies', 'gen': 'Acao & Crimes', 'cat': 'Filmes'},
-      {'q': 'collection:sci-fi_horror AND mediatype:movies', 'gen': 'Ficcao & Fantasia', 'cat': 'Filmes'},
-      {'q': 'collection:classic_tv AND mediatype:movies', 'gen': 'Series em Alta', 'cat': 'Series'},
-    ];
-    for (var col in cols) {
-      try {
-        final uri = Uri.https('archive' + '.org', '/advancedsearch.php', {'q': col['q']!, 'fl[]': 'identifier,title,description', 'rows': '35', 'page': '1', 'output': 'json'});
-        final res = await http.get(uri);
-        if (res.statusCode == 200) {
-          final docs = jsonDecode(res.body)['response']['docs'] as List;
-          for (var d in docs) {
-            final id = (d['identifier'] ?? '').toString();
-            final tit = (d['title'] ?? '').toString();
-            if (id.isNotEmpty && tit.isNotEmpty) {
-              itensLocais.add({'titulo': tit, 'categoria': col['cat'], 'genero': col['gen'], 'local': '${col['gen']} • HD', 'idioma': 'Legendado', 'sinopse': (d['description'] ?? 'Filme completo no SineGo.').toString(), 'capa_url': 'https://archive' + '.org/services/img/$id', 'stream_url': 'https://archive' + '.org/download/$id/${id}_512kb.mp4'});
-            }
-          }
-          if (mounted) setState(() {});
-        }
-      } catch (_) {}
-    }
+  Future<void> carregarCanaisAbertos() async {
     try {
       final res = await http.get(Uri.https('iptv-org.github' + '.io', '/iptv/countries/br.m3u'));
       if (res.statusCode == 200) {
@@ -106,6 +83,29 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     );
   }
 
+  Widget bannerHero(Map<String, dynamic> d) {
+    return InkWell(
+      onTap: () => abrirDetalhes(d),
+      child: Container(
+        height: widget.isTV ? 210 : 175,
+        margin: EdgeInsets.fromLTRB(12, 8, 12, 6),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withOpacity(0.92)])),
+          padding: EdgeInsets.all(14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: Color(0xFFE50914), borderRadius: BorderRadius.circular(4)), child: Text('5 DIAS GRATIS • TOP 1 HOJE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold))),
+              SizedBox(height: 4),
+              Text(d['titulo'] ?? 'SineGo', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+            ])),
+            ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black), onPressed: () => abrirDetalhes(d), icon: Icon(Icons.play_arrow), label: Text('Assistir', style: TextStyle(fontWeight: FontWeight.bold))),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget cardCapa(Map<String, dynamic> item, {double larg = 120}) {
     final capa = (item['capa_url'] ?? '').toString();
     return InkWell(
@@ -135,11 +135,12 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('catalogo_v6').snapshots(),
       builder: (context, s) {
-        final todos = [...itensLocais, if (s.hasData) ...s.data!.docs.map((d) => d.data() as Map<String, dynamic>)];
+        final todos = [if (s.hasData) ...s.data!.docs.map((d) => d.data() as Map<String, dynamic>), ...itensLocais];
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           return ListView(padding: EdgeInsets.only(bottom: 24), children: [
-            secao('Filmes de Acao & Crimes', todos.where((m) => m['genero'] == 'Acao & Crimes').toList()),
-            secao('Ficcao Cientifica, Fantasia & Classicos', todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList()),
+            if (!widget.isWatch && todos.isNotEmpty) bannerHero(todos[0]),
+            secao('Lancamentos & Mais Assistidos', todos.where((m) => m['categoria'] == 'Lancamentos' || m['genero'] == 'Acao & Crimes').toList()),
+            secao('Ficcao Cientifica & Fantasia', todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList()),
             secao('Series Coreanas & Dramas', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
             secao('Series Completas', todos.where((m) => m['genero'] == 'Series em Alta').toList()),
             secao('TV Aberta Local & Nacional', todos.where((m) => m['categoria'] == 'TV Aberta').toList()),
@@ -148,13 +149,3 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         }
         final isFS = widget.filtroCat == 'Filmes' || widget.filtroCat == 'Series';
         final gens = widget.filtroCat == 'Filmes' ? generosFilmes : generosSeries;
-        final filtrados = todos.where((m) => (widget.filtroCat == 'Todos' || m['categoria'] == widget.filtroCat) && (!isFS || subGenero == 'Todos' || m['genero'] == subGenero) && (widget.filtroIdioma == 'Todos' || m['idioma'] == widget.filtroIdioma) && (widget.textoBusca.isEmpty || (m['titulo'] ?? '').toString().toLowerCase().contains(widget.textoBusca) || (m['local'] ?? '').toString().toLowerCase().contains(widget.textoBusca))).toList();
-        return Column(children: [
-          if (isFS)
-            SizedBox(height: 44, child: ListView.builder(scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), itemCount: gens.length, itemBuilder: (c, i) => Padding(padding: EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(gens[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), selected: subGenero == gens[i], selectedColor: Colors.amber, onSelected: (_) => setState(() => subGenero = gens[i]))))),
-          Expanded(child: GridView.builder(padding: EdgeInsets.all(10), gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8), itemCount: filtrados.length, itemBuilder: (c, i) => cardCapa(filtrados[i]))),
-        ]);
-      },
-    );
-  }
-}

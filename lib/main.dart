@@ -221,3 +221,13 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     );
   }
 }
+await Firebase.initializeApp(
+  options: const FirebaseOptions(
+    apiKey: "AIzaSyBjwsLqUwNBh7bs-MbqH2_h2J3nbLGA",
+    appId: "1:64050675385:web:ec062b5fdd89531b85c868",
+    messagingSenderId: "64050675385",
+    projectId: "sinego-50c78",
+    authDomain: "https://firebaseapp.com",
+    storageBucket: "sinego-50c78.firebasestorage.app",
+  ),
+);

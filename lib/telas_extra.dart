@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:http/http.dart' as http;
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -71,23 +72,97 @@ class ImportarCatalogoScreen extends StatefulWidget {
 }
 
 class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
+  final m3uCtrl = TextEditingController();
   final tituloCtrl = TextEditingController();
-  final localCtrl = TextEditingController();
+  final generoCtrl = TextEditingController();
   final capaCtrl = TextEditingController();
   final streamCtrl = TextEditingController();
   String cat = 'Filmes';
   String idioma = 'Dublado';
+  bool importando = false;
+
+  Future<void> importarListaM3UCompleta() async {
+    final url = m3uCtrl.text.trim();
+    if (!url.startsWith('http')) return;
+    setState(() => importando = true);
+    try {
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode == 200) {
+        final linhas = res.body.split('\n');
+        final col = FirebaseFirestore.instance.collection('catalogo_v6');
+        WriteBatch batch = FirebaseFirestore.instance.batch();
+        int total = 0;
+        int lote = 0;
+
+        for (int i = 0; i < linhas.length - 1; i++) {
+          if (linhas[i].startsWith('#EXTINF')) {
+            final info = linhas[i];
+            final link = linhas[i + 1].trim();
+            if (link.startsWith('http')) {
+              final nome = info.contains(',') ? info.split(',').last.trim() : 'Titulo SineGo';
+              final logo = info.contains('tvg-logo="') ? info.split('tvg-logo="')[1].split('"')[0] : '';
+              final grupo = info.contains('group-title="') ? info.split('group-title="')[1].split('"')[0] : 'Lancamentos';
+              String categoriaAuto = 'TV Fechada';
+              if (link.endsWith('.mp4') || link.endsWith('.mkv') || grupo.toLowerCase().contains('filme')) {
+                categoriaAuto = 'Filmes';
+              } else if (grupo.toLowerCase().contains('serie') || grupo.toLowerCase().contains('dorama')) {
+                categoriaAuto = 'Series';
+              }
+              batch.set(col.doc(), {
+                'titulo': nome,
+                'categoria': categoriaAuto,
+                'genero': grupo,
+                'local': '$grupo • HD',
+                'idioma': nome.toLowerCase().contains('leg') ? 'Legendado' : 'Dublado',
+                'sinopse': 'Disponivel em alta definicao no SineGo.',
+                'capa_url': logo,
+                'stream_url': link,
+              });
+              total++;
+              lote++;
+              if (lote >= 400) {
+                await batch.commit();
+                batch = FirebaseFirestore.instance.batch();
+                lote = 0;
+              }
+            }
+          }
+        }
+        if (lote > 0) await batch.commit();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('$total filmes, series e canais importados com sucesso!')));
+          Navigator.pop(context);
+        }
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro ao importar lista: $e')));
+    } finally {
+      if (mounted) setState(() => importando = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Adicionar Filme, Serie ou Canal')),
+      appBar: AppBar(title: Text('Importar Filmes, Series e Canais')),
       body: ListView(padding: EdgeInsets.all(16), children: [
-        TextField(controller: tituloCtrl, decoration: InputDecoration(labelText: 'Titulo do Filme / Serie / Canal')),
-        TextField(controller: localCtrl, decoration: InputDecoration(labelText: 'Genero ou Estado')),
+        Text('1. Importacao em Massa via Lista M3U (Milhares de Titulos)', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+        SizedBox(height: 8),
+        TextField(controller: m3uCtrl, decoration: InputDecoration(labelText: 'Cole aqui a URL da Lista M3U do Fornecedor', border: OutlineInputBorder())),
+        SizedBox(height: 8),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.green, minimumSize: Size.fromHeight(44)),
+          onPressed: importando ? null : importarListaM3UCompleta,
+          icon: Icon(Icons.cloud_download),
+          label: Text(importando ? 'Importando catalogo...' : 'Importar Lista M3U Completa'),
+        ),
+        Divider(height: 32),
+        Text('2. Adicionar Filme ou Serie Individual', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+        TextField(controller: tituloCtrl, decoration: InputDecoration(labelText: 'Titulo do Filme ou Serie')),
+        TextField(controller: generoCtrl, decoration: InputDecoration(labelText: 'Genero (ex: Acao & Crimes, Series Coreanas)')),
         DropdownButton<String>(
           value: cat,
-          items: ['Filmes', 'Series', 'TV Aberta', 'Musicas 24h', 'Lancamentos', 'TV Fechada'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+          items: ['Filmes', 'Series', 'Lancamentos', 'TV Aberta', 'TV Fechada', 'Musicas 24h'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: (v) => setState(() => cat = v!),
         ),
         DropdownButton<String>(
@@ -97,21 +172,23 @@ class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
         ),
         TextField(controller: capaCtrl, decoration: InputDecoration(labelText: 'URL da Capa (.jpg / .png)')),
         TextField(controller: streamCtrl, decoration: InputDecoration(labelText: 'Link Direto (.mp4 / .m3u8)')),
-        SizedBox(height: 14),
+        SizedBox(height: 12),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
           onPressed: () async {
             await FirebaseFirestore.instance.collection('catalogo_v6').add({
               'titulo': tituloCtrl.text.trim(),
-              'local': localCtrl.text.trim().isEmpty ? cat : localCtrl.text.trim(),
               'categoria': cat,
+              'genero': generoCtrl.text.trim().isEmpty ? 'Acao & Crimes' : generoCtrl.text.trim(),
+              'local': '${generoCtrl.text.trim()} • HD',
               'idioma': idioma,
+              'sinopse': 'Disponivel em alta definicao no SineGo.',
               'capa_url': capaCtrl.text.trim(),
               'stream_url': streamCtrl.text.trim(),
             });
             if (mounted) Navigator.pop(context);
           },
-          child: Text('Publicar no SineGo'),
+          child: Text('Publicar Agora'),
         ),
       ]),
     );
@@ -135,8 +212,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void initState() {
     super.initState();
     WakelockPlus.enable();
-    vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
-      ..initialize().then((_) {
+    vCtrl = VideoPlayerController.networkUrl(
+      Uri.parse(widget.streamUrl),
+      httpHeaders: {'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'},
+    )..initialize().then((_) {
         if (mounted) {
           setState(() {
             cCtrl = ChewieController(
@@ -144,33 +223,3 @@ class _PlayerScreenState extends State<PlayerScreen> {
               autoPlay: true,
               looping: false,
               allowedScreenSleep: false,
-              aspectRatio: vCtrl!.value.aspectRatio > 0 ? vCtrl!.value.aspectRatio : 16 / 9,
-            );
-          });
-        }
-      }).catchError((e) {
-        if (mounted) setState(() => erroVideo = 'Sinal temporariamente indisponivel.');
-      });
-  }
-
-  @override
-  void dispose() {
-    WakelockPlus.disable();
-    vCtrl?.dispose();
-    cCtrl?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
-      body: Center(
-        child: erroVideo.isNotEmpty
-            ? Text(erroVideo, style: TextStyle(color: Colors.white70))
-            : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914))),
-      ),
-    );
-  }
-}

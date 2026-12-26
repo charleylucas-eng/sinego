@@ -2,16 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-
-String? extrairIdYoutube(String url) {
-  final reg = RegExp(r'(?:v=|\/)([0-9A-Za-z_-]{11}).*');
-  final match = reg.firstMatch(url);
-  if (url.contains('youtu') && match != null) {
-    return match.group(1);
-  }
-  return null;
-}
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -55,6 +46,7 @@ class _EngrenagemConfigScreenState extends State<EngrenagemConfigScreen> {
         TextField(controller: cM, decoration: InputDecoration(labelText: 'Preco Mensal Completo')),
         SizedBox(height: 16),
         ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
           onPressed: () async {
             await FirebaseFirestore.instance.collection('config_adm').doc('geral').update({
               'pix_chave': pixCtrl.text.trim(),
@@ -66,7 +58,7 @@ class _EngrenagemConfigScreenState extends State<EngrenagemConfigScreen> {
             });
             if (mounted) Navigator.pop(context);
           },
-          child: Text('Salvar'),
+          child: Text('Salvar Configuracoes'),
         ),
       ]),
     );
@@ -92,12 +84,10 @@ class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
       appBar: AppBar(title: Text('Adicionar Filme, Serie ou Canal')),
       body: ListView(padding: EdgeInsets.all(16), children: [
         TextField(controller: tituloCtrl, decoration: InputDecoration(labelText: 'Titulo do Filme / Serie / Canal')),
-        TextField(controller: localCtrl, decoration: InputDecoration(labelText: 'Genero ou Cidade/Estado')),
+        TextField(controller: localCtrl, decoration: InputDecoration(labelText: 'Genero ou Estado')),
         DropdownButton<String>(
           value: cat,
-          items: ['Filmes', 'Series', 'TV Aberta', 'Musicas 24h', 'Lancamentos', 'TV Fechada']
-              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-              .toList(),
+          items: ['Filmes', 'Series', 'TV Aberta', 'Musicas 24h', 'Lancamentos', 'TV Fechada'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: (v) => setState(() => cat = v!),
         ),
         DropdownButton<String>(
@@ -105,25 +95,19 @@ class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
           items: ['Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: (v) => setState(() => idioma = v!),
         ),
-        TextField(controller: capaCtrl, decoration: InputDecoration(labelText: 'URL da Capa (Opcional para YouTube)')),
-        TextField(controller: streamCtrl, decoration: InputDecoration(labelText: 'Link YouTube, .m3u8 ou .mp4')),
+        TextField(controller: capaCtrl, decoration: InputDecoration(labelText: 'URL da Capa (.jpg / .png)')),
+        TextField(controller: streamCtrl, decoration: InputDecoration(labelText: 'Link Direto (.mp4 / .m3u8)')),
         SizedBox(height: 14),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
           onPressed: () async {
-            final link = streamCtrl.text.trim();
-            String capa = capaCtrl.text.trim();
-            final ytId = extrairIdYoutube(link);
-            if (capa.isEmpty && ytId != null) {
-              capa = 'https://img.youtube' + '.com/vi/$ytId/hqdefault.jpg';
-            }
-            await FirebaseFirestore.instance.collection('catalogo_v5').add({
+            await FirebaseFirestore.instance.collection('catalogo_v6').add({
               'titulo': tituloCtrl.text.trim(),
               'local': localCtrl.text.trim().isEmpty ? cat : localCtrl.text.trim(),
               'categoria': cat,
               'idioma': idioma,
-              'capa_url': capa,
-              'stream_url': link,
+              'capa_url': capaCtrl.text.trim(),
+              'stream_url': streamCtrl.text.trim(),
             });
             if (mounted) Navigator.pop(context);
           },
@@ -145,31 +129,33 @@ class PlayerScreen extends StatefulWidget {
 class _PlayerScreenState extends State<PlayerScreen> {
   VideoPlayerController? vCtrl;
   ChewieController? cCtrl;
-  WebViewController? webCtrl;
   String erroVideo = '';
 
   @override
   void initState() {
     super.initState();
-    final ytId = extrairIdYoutube(widget.streamUrl);
-    if (ytId != null) {
-      final embedUrl = 'https://www.youtube' + '.com/embed/$ytId?autoplay=1';
-      webCtrl = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(Colors.black)
-        ..loadRequest(Uri.parse(embedUrl));
-    } else {
-      vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
-        ..initialize().then((_) {
-          if (mounted) setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl!, autoPlay: true));
-        }).catchError((e) {
-          if (mounted) setState(() => erroVideo = 'Sinal temporariamente indisponivel.');
-        });
-    }
+    WakelockPlus.enable();
+    vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {
+            cCtrl = ChewieController(
+              videoPlayerController: vCtrl!,
+              autoPlay: true,
+              looping: false,
+              allowedScreenSleep: false,
+              aspectRatio: vCtrl!.value.aspectRatio > 0 ? vCtrl!.value.aspectRatio : 16 / 9,
+            );
+          });
+        }
+      }).catchError((e) {
+        if (mounted) setState(() => erroVideo = 'Sinal temporariamente indisponivel.');
+      });
   }
 
   @override
   void dispose() {
+    WakelockPlus.disable();
     vCtrl?.dispose();
     cCtrl?.dispose();
     super.dispose();
@@ -181,11 +167,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       backgroundColor: Colors.black,
       appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
       body: Center(
-        child: webCtrl != null
-            ? WebViewWidget(controller: webCtrl!)
-            : (erroVideo.isNotEmpty
-                ? Text(erroVideo)
-                : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914)))),
+        child: erroVideo.isNotEmpty
+            ? Text(erroVideo, style: TextStyle(color: Colors.white70))
+            : (cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914))),
       ),
     );
   }

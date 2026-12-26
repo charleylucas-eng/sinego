@@ -4,9 +4,27 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
   final img = 'https://img.youtube' + '.com/vi/';
 
   return [
-    // ==================== AÇÃO & CRIMES ====================
+    // ==================== FILMES MAIS ASSISTIDOS (INCLUINDO OS QUE VOCÊ ENVIOU) ====================
     {
-      'titulo': 'Charge - Operacao Futurista (Acao)',
+      'titulo': 'Power Rangers - O Filme Completo Dublado',
+      'categoria': 'Filmes',
+      'genero': 'Acao & Crimes',
+      'local': 'Top 1 Acao & Sci-Fi • Dublado',
+      'idioma': 'Dublado',
+      'capa_url': '${img}-KhV4UBkD5w/hqdefault.jpg',
+      'stream_url': '${yt}-KhV4UBkD5w',
+    },
+    {
+      'titulo': 'Rota de Fuga (Stallone & Schwarzenegger)',
+      'categoria': 'Filmes',
+      'genero': 'Acao & Crimes',
+      'local': 'Top 2 Acao & Suspense • Dublado',
+      'idioma': 'Dublado',
+      'capa_url': '${img}o14IS4WP6EA/hqdefault.jpg',
+      'stream_url': '${yt}o14IS4WP6EA',
+    },
+    {
+      'titulo': 'Charge - Operacao Futurista (Acao HD)',
       'categoria': 'Filmes',
       'genero': 'Acao & Crimes',
       'local': 'Acao • Dublado',
@@ -18,31 +36,11 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'titulo': 'Agent 327 - Missao Secreta (Crime)',
       'categoria': 'Filmes',
       'genero': 'Acao & Crimes',
-      'local': 'Crime / Espionagem • Dublado',
+      'local': 'Espionagem • Dublado',
       'idioma': 'Dublado',
       'capa_url': '${img}mN0zPOpADL4/hqdefault.jpg',
       'stream_url': '${g}ForBiggerMeltdowns.mp4',
     },
-    {
-      'titulo': 'O Chamado da Floresta (Aventura)',
-      'categoria': 'Filmes',
-      'genero': 'Acao & Crimes',
-      'local': 'Aventura • Dublado',
-      'idioma': 'Dublado',
-      'capa_url': '${img}M7lc1UVf-VE/hqdefault.jpg',
-      'stream_url': '${yt}M7lc1UVf-VE',
-    },
-    {
-      'titulo': 'Fuga em Alta Velocidade (Acao HD)',
-      'categoria': 'Lancamentos',
-      'genero': 'Acao & Crimes',
-      'local': 'Acao • Dublado',
-      'idioma': 'Dublado',
-      'capa_url': '${img}u9vK5utTcxE/hqdefault.jpg',
-      'stream_url': '${g}ForBiggerEscapes.mp4',
-    },
-
-    // ==================== FICÇÃO & FANTASIA ====================
     {
       'titulo': 'Tears of Steel (Ficcao Cientifica)',
       'categoria': 'Filmes',
@@ -56,31 +54,22 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'titulo': 'Sintel - A Busca pelo Dragao',
       'categoria': 'Filmes',
       'genero': 'Ficcao & Fantasia',
-      'local': 'Fantasia Epica • Legendado',
+      'local': 'Fantasia • Legendado',
       'idioma': 'Legendado',
       'capa_url': '${img}eRsGyueVLvQ/hqdefault.jpg',
       'stream_url': '${g}Sintel.mp4',
     },
     {
-      'titulo': 'A Noite dos Mortos-Vivos (Classico)',
+      'titulo': 'Big Buck Bunny (Comedia Familia)',
       'categoria': 'Filmes',
       'genero': 'Ficcao & Fantasia',
-      'local': 'Suspense / Terror',
-      'idioma': 'Legendado',
-      'capa_url': '${img}H_v7c1_A8zY/hqdefault.jpg',
-      'stream_url': 'https://archive' + '.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4',
-    },
-    {
-      'titulo': 'Big Buck Bunny (Animacao Familia)',
-      'categoria': 'Filmes',
-      'genero': 'Ficcao & Fantasia',
-      'local': 'Comedia / Desenho • Dublado',
+      'local': 'Animacao • Dublado',
       'idioma': 'Dublado',
       'capa_url': '${img}aqz-KE-bpKQ/hqdefault.jpg',
       'stream_url': '${g}BigBuckBunny.mp4',
     },
 
-    // ==================== SÉRIES COREANAS (DORAMAS) & SÉRIES ====================
+    // ==================== SÉRIES COREANAS & SÉRIES ====================
     {
       'titulo': 'Dorama Coreano - Amor em Seul Ep 1',
       'categoria': 'Series',
@@ -94,7 +83,7 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'titulo': 'Dorama Coreano - Vinganca Real Ep 1',
       'categoria': 'Series',
       'genero': 'Series Coreanas',
-      'local': 'K-Drama Acao • Dublado',
+      'local': 'K-Drama • Dublado',
       'idioma': 'Dublado',
       'capa_url': '${img}pC328_5E0_w/hqdefault.jpg',
       'stream_url': '${g}ForBiggerJoyrides.mp4',
@@ -103,22 +92,13 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'titulo': 'Cosmos Laundromat - Temp 1 Ep 1',
       'categoria': 'Series',
       'genero': 'Series em Alta',
-      'local': 'Serie Sci-Fi • Legendado',
+      'local': 'Sci-Fi • Legendado',
       'idioma': 'Legendado',
       'capa_url': '${img}Y-rmzh0PI3c/hqdefault.jpg',
       'stream_url': '${g}ElephantsDream.mp4',
     },
-    {
-      'titulo': 'Spring - Cronicas da Montanha Ep 1',
-      'categoria': 'Series',
-      'genero': 'Series em Alta',
-      'local': 'Serie Fantasia • Dublado',
-      'idioma': 'Dublado',
-      'capa_url': '${img}WhWc3b3KhnY/hqdefault.jpg',
-      'stream_url': '${g}ForBiggerBlazes.mp4',
-    },
 
-    // ==================== TV ABERTA LOCAL & NACIONAL ====================
+    // ==================== TV ABERTA & RÁDIOS 24H ====================
     {
       'titulo': 'Record News / Goias Ao Vivo',
       'categoria': 'TV Aberta',
@@ -138,17 +118,6 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'stream_url': 'https://canalgov-stream.ebc' + '.com.br/index.m3u8',
     },
     {
-      'titulo': 'NASA TV International HD',
-      'categoria': 'TV Fechada',
-      'genero': 'TV Fechada',
-      'local': 'Documentarios VIP • HD',
-      'idioma': 'Legendado',
-      'capa_url': '${img}21X5lGlDOfg/hqdefault.jpg',
-      'stream_url': 'https://ntv1.akamaized' + '.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8',
-    },
-
-    // ==================== MÚSICAS & RÁDIOS 24H ====================
-    {
       'titulo': 'Radio Gospel Adoracao 24h',
       'categoria': 'Musicas 24h',
       'genero': 'Musicas 24h',
@@ -165,15 +134,6 @@ List<Map<String, dynamic>> obterItensInstantaneos() {
       'idioma': 'Dublado',
       'capa_url': '${img}4xDzrJKXOOY/hqdefault.jpg',
       'stream_url': 'https://stream.zeno' + '.fm/f3wvbbqmdg8uv',
-    },
-    {
-      'titulo': 'Radio Hip-Hop & Rap 24h',
-      'categoria': 'Musicas 24h',
-      'genero': 'Musicas 24h',
-      'local': 'Hip-Hop / Black Music',
-      'idioma': 'Legendado',
-      'capa_url': '${img}rUxyKA_-grg/hqdefault.jpg',
-      'stream_url': 'https://stream.zeno' + '.fm/yn65fsaurfhvv',
     },
   ];
 }

@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'dados_instantaneos.dart';
+import 'tv_garden_view.dart';
 
 class GradeCatalogoWidget extends StatefulWidget {
   final String filtroCat;
@@ -25,10 +25,10 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   void initState() {
     super.initState();
     itensLocais.addAll(obterItensInstantaneos());
-    buscarExtras();
+    buscarCanaisAbertos();
   }
 
-  Future<void> buscarExtras() async {
+  Future<void> buscarCanaisAbertos() async {
     try {
       final uriBR = Uri.https('iptv-org.github' + '.io', '/iptv/countries/br.m3u');
       final res = await http.get(uriBR);
@@ -46,9 +46,9 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
                 final p = info.split('tvg-logo="');
                 if (p.length > 1) logo = p[1].split('"')[0];
               }
-              itensLocais.add({'titulo': nome, 'categoria': 'TV Aberta', 'local': 'Brasil Estados Locais', 'idioma': 'Dublado', 'capa_url': logo, 'stream_url': link});
+              itensLocais.add({'titulo': nome, 'categoria': 'TV Aberta', 'genero': 'TV Aberta', 'local': 'Brasil Estados Locais', 'idioma': 'Dublado', 'capa_url': logo, 'stream_url': link});
               c++;
-              if (c >= 40) break;
+              if (c >= 45) break;
             }
           }
         }
@@ -57,21 +57,33 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     } catch (_) {}
   }
 
-  Widget cardCapa(Map<String, dynamic> item, {double largura = 120}) {
+  Widget cardCapa(Map<String, dynamic> item, {double largura = 122}) {
     final isMusica = item['categoria'] == 'Musicas 24h';
+    final imgFallback = 'https://img.youtube' + '.com/vi/M7lc1UVf-VE/hqdefault.jpg';
+    final capa = (item['capa_url'] ?? '').toString().isNotEmpty ? item['capa_url'] : imgFallback;
+
     return InkWell(
       onTap: () => widget.onClicarItem(item),
       child: Container(
         width: largura,
         margin: EdgeInsets.only(right: 10),
-        decoration: BoxDecoration(color: Color(0xFF151922), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white10)),
+        decoration: BoxDecoration(color: Color(0xFF151922), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-              child: (item['capa_url'] ?? '').toString().isNotEmpty
-                  ? Image.network(item['capa_url'], fit: BoxFit.cover, errorBuilder: (c, e, s) => Icon(isMusica ? Icons.music_note : Icons.movie, size: 36, color: Color(0xFFE50914)))
-                  : Container(color: Color(0xFF1E2433), child: Icon(isMusica ? Icons.headphones : Icons.live_tv, size: 38, color: Color(0xFFE50914))),
+              child: Stack(fit: StackFit.expand, children: [
+                Image.network(capa, fit: BoxFit.cover, errorBuilder: (c, e, s) => Container(color: Color(0xFF1E2433), child: Icon(isMusica ? Icons.headphones : Icons.movie, size: 38, color: Color(0xFFE50914)))),
+                Positioned(
+                  bottom: 4,
+                  right: 4,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(4)),
+                    child: Text(item['idioma'] ?? 'HD', style: TextStyle(fontSize: 9, color: Colors.amber, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ]),
             ),
           ),
           Padding(
@@ -100,7 +112,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: 12),
           itemCount: lista.length,
-          itemBuilder: (c, i) => cardCapa(lista[i], largura: widget.isTV ? 145 : 118),
+          itemBuilder: (c, i) => cardCapa(lista[i], largura: widget.isTV ? 145 : 120),
         ),
       ),
     ]);
@@ -118,22 +130,25 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
           }
         }
 
-        // Modo Tela Inicial Estilo YouCine (Fileiras Organizadas por Categoria)
+        // Tela Inicial Organizada por Gêneros (Estilo Oldflix / YouCine)
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
-          final filmes = todos.where((m) => m['categoria'] == 'Filmes' || m['categoria'] == 'Lancamentos').toList();
-          final series = todos.where((m) => m['categoria'] == 'Series').toList();
+          final acao = todos.where((m) => m['genero'] == 'Acao & Crimes').toList();
+          final coreanas = todos.where((m) => m['genero'] == 'Series Coreanas').toList();
+          final ficcao = todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList();
+          final series = todos.where((m) => m['categoria'] == 'Series' && m['genero'] != 'Series Coreanas').toList();
           final tvs = todos.where((m) => m['categoria'] == 'TV Aberta' || m['categoria'] == 'TV Fechada').toList();
           final musicas = todos.where((m) => m['categoria'] == 'Musicas 24h').toList();
 
           return ListView(padding: EdgeInsets.only(bottom: 20), children: [
-            secaoHorizontal('Filmes Mais Assistidos', filmes),
-            secaoHorizontal('Series em Alta', series),
-            secaoHorizontal('TV Aberta & Canais Locais', tvs),
+            secaoHorizontal('Acao, Crimes & Aventuras', acao),
+            secaoHorizontal('Series Coreanas em Alta (Doramas)', coreanas),
+            secaoHorizontal('Ficcao Cientifica, Fantasia & Classicos', ficcao),
+            secaoHorizontal('Series Completas', series),
+            secaoHorizontal('TV Aberta Local & Nacional', tvs),
             secaoHorizontal('Radios & Musicas 24h', musicas),
           ]);
         }
 
-        // Modo Aba Específica ou Pesquisa
         final filtrados = todos.where((m) {
           final titulo = (m['titulo'] ?? '').toString().toLowerCase();
           final local = (m['local'] ?? '').toString().toLowerCase();
@@ -144,12 +159,30 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
               (widget.textoBusca.isEmpty || titulo.contains(widget.textoBusca) || local.contains(widget.textoBusca));
         }).toList();
 
-        return GridView.builder(
-          padding: EdgeInsets.all(10),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8),
-          itemCount: filtrados.length,
-          itemBuilder: (c, i) => cardCapa(filtrados[i]),
-        );
+        return Column(children: [
+          if (widget.textoBusca.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(38)),
+                onPressed: () {
+                  final q = Uri.encodeComponent('${widget.textoBusca} filme completo dublado');
+                  final urlYt = 'https://m.youtube' + '.com/results?search_query=$q';
+                  Navigator.push(context, MaterialPageRoute(builder: (c) => Scaffold(appBar: AppBar(title: Text('Acervo: ${widget.textoBusca}')), body: TvGardenWidget(urlInicial: urlYt))));
+                },
+                icon: Icon(Icons.play_circle_fill),
+                label: Text('Buscar "${widget.textoBusca}" no Acervo Completo'),
+              ),
+            ),
+          Expanded(
+            child: GridView.builder(
+              padding: EdgeInsets.all(10),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8),
+              itemCount: filtrados.length,
+              itemBuilder: (c, i) => cardCapa(filtrados[i]),
+            ),
+          ),
+        ]);
       },
     );
   }

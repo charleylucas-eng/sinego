@@ -4,7 +4,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'telas_admin.dart';
-import 'catalogo_inicial.dart';
 import 'grade_catalogo.dart';
 import 'tv_garden_view.dart';
 
@@ -31,16 +30,31 @@ class _AppLoaderState extends State<AppLoader> {
   @override
   void initState() {
     super.initState();
-    conectarFirebase();
+    iniciarSistema();
   }
 
-  Future<void> conectarFirebase() async {
+  Future<void> iniciarSistema() async {
     try {
       await Firebase.initializeApp(options: kFirebaseOptions);
-      if (mounted) setState(() => pronto = true);
-    } catch (e) {
-      if (mounted) setState(() => pronto = true);
-    }
+      if (FirebaseAuth.instance.currentUser == null) {
+        final anon = await FirebaseAuth.instance.signInAnonymously();
+        final uid = anon.user!.uid;
+        final docRef = FirebaseFirestore.instance.collection('usuarios').doc(uid);
+        if (!(await docRef.get()).exists) {
+          await docRef.set({
+            'uid': uid,
+            'email': 'Teste 5 Dias (${uid.substring(0, 5)})',
+            'role': 'cliente',
+            'status': 'teste',
+            'nivel_plano': 'essencial',
+            'plano_atual': '5 Dias Gratis Automatico',
+            'valor_pago': 0.0,
+            'expira_em': Timestamp.fromDate(DateTime.now().add(Duration(days: 5))),
+          });
+        }
+      }
+    } catch (_) {}
+    if (mounted) setState(() => pronto = true);
   }
 
   @override
@@ -81,10 +95,10 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   @override
   void initState() {
     super.initState();
-    iniciarApp();
+    configurarPadraoAdm();
   }
 
-  Future<void> iniciarApp() async {
+  Future<void> configurarPadraoAdm() async {
     try {
       final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
       if (!(await docRef.get()).exists) {
@@ -101,8 +115,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
           'mp_access_token': 'SEU_TOKEN_MERCADO_PAGO_AQUI',
         });
       }
-      await carregarCatalogoCompletoInicial();
-    } catch (e) {}
+    } catch (_) {}
   }
 
   bool exigeCompleto(String cat) => ['Lancamentos', 'TV Fechada'].contains(cat);
@@ -110,14 +123,14 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
   Future<void> clicarItem(Map<String, dynamic> item) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen()));
+      Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
       return;
     }
 
     final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
     final dados = doc.data() ?? {};
     final isAdmin = (user.email?.toLowerCase() == kAdminEmail.toLowerCase()) || (dados['role'] == 'admin');
-    final status = dados['status'] ?? 'expirado';
+    final status = dados['status'] ?? 'teste';
     final nivel = dados['nivel_plano'] ?? 'essencial';
     final Timestamp? expira = dados['expira_em'];
     final precisaComp = exigeCompleto(item['categoria'] ?? 'Filmes');
@@ -136,6 +149,8 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     if (!mounted) return;
     if (liberado) {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
+    } else if (user.isAnonymous) {
+      Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen(irDiretoParaPix: true)));
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaComp)));
     }
@@ -157,7 +172,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
           appBar: AppBar(
             backgroundColor: Colors.black,
             title: Row(children: [
-              Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28),
+              Image.asset('assets/logo.png', height: 32, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28)),
               SizedBox(width: 8),
               Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
             ]),
@@ -165,24 +180,17 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               if (isAdmin)
                 IconButton(icon: Icon(Icons.admin_panel_settings, color: Colors.amber, size: 28), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen()))),
               if (!isWatch)
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: user == null ? Color(0xFFE50914) : Colors.white12),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => user == null ? LoginCodigoScreen() : (isAdmin ? AdminDashboardScreen() : PlanosPixScreen()))),
-                  child: Text(user == null ? '7 Dias Gratis' : (isAdmin ? 'Painel ADM' : 'Planos VIP')),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => isAdmin ? AdminDashboardScreen() : LoginCodigoScreen(irDiretoParaPix: !isAdmin))),
+                  icon: Icon(isAdmin ? Icons.dashboard : Icons.workspace_premium, color: Colors.amber, size: 18),
+                  label: Text(isAdmin ? 'Painel ADM' : 'Assinar VIP', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12)),
                 ),
             ],
           ),
           body: Column(children: [
             if (!isWatch && filtroCat != 'TV Mundo')
-              Container(
-                height: isTV ? 140 : 105,
-                width: double.infinity,
-                margin: EdgeInsets.fromLTRB(8, 8, 8, 4),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Color(0xFF151922), image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover)),
-              ),
-            if (!isWatch && filtroCat != 'TV Mundo')
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: EdgeInsets.fromLTRB(10, 8, 10, 4),
                 child: Row(children: [
                   Expanded(
                     child: SizedBox(
@@ -202,8 +210,9 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
               height: 40,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 6),
                 itemCount: menus.length,
-                itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
+                itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
               ),
             ),
             Expanded(

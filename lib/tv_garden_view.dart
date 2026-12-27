@@ -17,9 +17,9 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
   final List<Map<String, String>> portais = [
     {'nome': 'TV Garden (Globo 3D)', 'url': 'https://tvgarden' + '.world/'},
     {'nome': 'Pluto TV (Sem Login)', 'url': 'https://pluto' + '.tv/br/live-tv'},
+    {'nome': 'Plex Free (+50k Titulos)', 'url': 'https://watch.plex' + '.tv/movies-and-shows'},
     {'nome': 'Runtime Filmes', 'url': 'https://www.runtime' + '.tv'},
-    {'nome': 'NetMovies Gratis', 'url': 'https://www.netmovies' + '.com.br'},
-    {'nome': 'Rakuten Viki', 'url': 'https://www.viki' + '.com'},
+    {'nome': 'DistroTV Gratis', 'url': 'https://www.distro' + '.tv'},
     {'nome': 'Red Bull TV', 'url': 'https://www.redbull' + '.com/br-pt/live-events'},
   ];
 
@@ -37,11 +37,10 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             if (mounted) setState(() => carregando = true);
           },
           onPageFinished: (_) {
-            // Fecha automaticamente banners de cookies para deixar a tela limpa
             ctrl.runJavaScript("""
               document.querySelectorAll('button, a').forEach(b => {
                 let t = (b.innerText || '').toLowerCase().trim();
-                if (t === 'ok' || t === 'aceitar' || t === 'accept' || t === 'concordo') b.click();
+                if (t === 'ok' || t === 'aceitar' || t === 'accept' || t === 'concordo' || t === 'continue without signing in' || t === 'continuar sem entrar') b.click();
               });
             """);
             if (mounted) setState(() => carregando = false);
@@ -50,13 +49,12 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             final u = req.url.toLowerCase();
             if (u.contains('tvgarden') ||
                 u.contains('pluto') ||
-                u.contains('netmovies') ||
-                u.contains('viki') ||
+                u.contains('plex') ||
+                u.contains('distro') ||
                 u.contains('runtime') ||
                 u.contains('redbull') ||
-                u.contains('mercadolivre') ||
-                u.contains('google') ||
-                u.contains('facebook')) {
+                u.contains('netmovies') ||
+                u.contains('viki')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;

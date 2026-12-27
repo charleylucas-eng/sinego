@@ -16,11 +16,11 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
 
   final List<Map<String, String>> portais = [
     {'nome': 'TV Garden (Globo 3D)', 'url': 'https://tvgarden' + '.world/'},
-    {'nome': 'Pluto TV Gratis', 'url': 'https://pluto' + '.tv/br/live-tv'},
-    {'nome': 'NetMovies Filmes', 'url': 'https://www.netmovies' + '.com.br/'},
-    {'nome': 'Rakuten Viki', 'url': 'https://www.viki' + '.com/'},
+    {'nome': 'Pluto TV (Sem Login)', 'url': 'https://pluto' + '.tv/br/live-tv'},
+    {'nome': 'Runtime Filmes', 'url': 'https://www.runtime' + '.tv'},
+    {'nome': 'NetMovies Gratis', 'url': 'https://www.netmovies' + '.com.br'},
+    {'nome': 'Rakuten Viki', 'url': 'https://www.viki' + '.com'},
     {'nome': 'Red Bull TV', 'url': 'https://www.redbull' + '.com/br-pt/live-events'},
-    {'nome': 'Mercado Play', 'url': 'https://play.mercadolivre' + '.com.br/'},
   ];
 
   @override
@@ -37,6 +37,13 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             if (mounted) setState(() => carregando = true);
           },
           onPageFinished: (_) {
+            // Fecha automaticamente banners de cookies para deixar a tela limpa
+            ctrl.runJavaScript("""
+              document.querySelectorAll('button, a').forEach(b => {
+                let t = (b.innerText || '').toLowerCase().trim();
+                if (t === 'ok' || t === 'aceitar' || t === 'accept' || t === 'concordo') b.click();
+              });
+            """);
             if (mounted) setState(() => carregando = false);
           },
           onNavigationRequest: (req) {
@@ -45,10 +52,11 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
                 u.contains('pluto') ||
                 u.contains('netmovies') ||
                 u.contains('viki') ||
+                u.contains('runtime') ||
                 u.contains('redbull') ||
                 u.contains('mercadolivre') ||
-                u.contains('youtube') ||
-                u.contains('googlevideo')) {
+                u.contains('google') ||
+                u.contains('facebook')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;

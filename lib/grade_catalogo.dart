@@ -34,36 +34,24 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   }
 
   Future<void> carregarGradeGigante() async {
-    // 1. Puxa dezenas de Doramas Coreanos e Asiaticos (todos abrindo no Pluto TV / Plex sem login)
-    for (var termo in ['korean', 'drama', 'love', 'secret']) {
+    for (var termo in ['korean', 'drama', 'love']) {
       try {
         final resKr = await http.get(Uri.https('api.tvmaze' + '.com', '/search/shows', {'q': termo}));
         if (resKr.statusCode == 200) {
-          final List lista = jsonDecode(resKr.body);
-          for (var item in lista) {
+          for (var item in jsonDecode(resKr.body)) {
             final show = item['show'];
             final nome = (show['name'] ?? 'Dorama').toString();
             final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
             final lang = (show['language'] ?? '').toString();
-            if (img.toString().isNotEmpty && (termo == 'korean' || lang == 'Korean' || lang == 'Japanese' || lang == 'Chinese')) {
+            if (img.toString().isNotEmpty && (termo == 'korean' || lang == 'Korean' || lang == 'Japanese')) {
               final q = Uri.encodeComponent(nome);
-              itensLocais.add({
-                'titulo': nome,
-                'categoria': 'Series',
-                'genero': 'Series Coreanas',
-                'local': 'Dorama Asiatico • Sem Login',
-                'idioma': 'Legendado',
-                'sinopse': (show['summary'] ?? 'Dorama completo disponivel no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
-                'capa_url': img,
-                'stream_url': 'PORTAL:https://pluto' + '.tv/br/search/details/$q',
-              });
+              itensLocais.add({'titulo': nome, 'categoria': 'Series', 'genero': 'Series Coreanas', 'local': 'Dorama Asiatico • Sem Login', 'idioma': 'Legendado', 'sinopse': (show['summary'] ?? 'Dorama no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''), 'capa_url': img, 'stream_url': 'PORTAL:https://pluto' + '.tv/br/search/details/$q'});
             }
           }
         }
       } catch (_) {}
     }
 
-    // 2. Puxa +140 Filmes e Series variados (Acao, Romance, Ficcao, Terror, Comedia) sem pedir login
     for (int pg = 0; pg <= 1; pg++) {
       try {
         final resShows = await http.get(Uri.https('api.tvmaze' + '.com', '/shows', {'page': '$pg'}));
@@ -75,29 +63,14 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
             final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
             final gens = (show['genres'] as List?)?.join(', ') ?? '';
             if (img.toString().isEmpty) continue;
-
-            String genClassificado = 'Acao & Crimes';
-            if (gens.contains('Romance') || gens.contains('Drama')) genClassificado = 'Romance & Drama';
-            else if (gens.contains('Science-Fiction') || gens.contains('Fantasy') || gens.contains('Anime')) genClassificado = 'Ficcao & Fantasia';
-            else if (gens.contains('Horror') || gens.contains('Thriller') || gens.contains('Mystery')) genClassificado = 'Terror & Suspense';
-            else if (gens.contains('Comedy') || gens.contains('Family')) genClassificado = 'Comedia';
-
-            final isSerie = i % 2 == 0;
+            String gen = 'Acao & Crimes';
+            if (gens.contains('Romance') || gens.contains('Drama')) gen = 'Romance & Drama';
+            else if (gens.contains('Science-Fiction') || gens.contains('Fantasy') || gens.contains('Anime')) gen = 'Ficcao & Fantasia';
+            else if (gens.contains('Horror') || gens.contains('Thriller') || gens.contains('Mystery')) gen = 'Terror & Suspense';
+            else if (gens.contains('Comedy') || gens.contains('Family')) gen = 'Comedia';
             final q = Uri.encodeComponent(nome);
-            final linkSemLogin = (i % 3 == 0)
-                ? ('PORTAL:https://watch.plex' + '.tv/search?q=$q')
-                : ('PORTAL:https://pluto' + '.tv/br/search/details/$q');
-
-            itensLocais.add({
-              'titulo': nome,
-              'categoria': isSerie ? 'Series' : 'Filmes',
-              'genero': genClassificado,
-              'local': '$gens • HD',
-              'idioma': i % 3 == 0 ? 'Legendado' : 'Dublado',
-              'sinopse': (show['summary'] ?? 'Titulo em alta no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
-              'capa_url': img,
-              'stream_url': linkSemLogin,
-            });
+            final link = (i % 3 == 0) ? ('PORTAL:https://watch.plex' + '.tv/search?q=$q') : ('PORTAL:https://pluto' + '.tv/br/search/details/$q');
+            itensLocais.add({'titulo': nome, 'categoria': i % 2 == 0 ? 'Series' : 'Filmes', 'genero': gen, 'local': '$gens • HD', 'idioma': i % 3 == 0 ? 'Legendado' : 'Dublado', 'sinopse': (show['summary'] ?? 'Titulo em alta.').toString().replaceAll(RegExp(r'<[^>]*>'), ''), 'capa_url': img, 'stream_url': link});
           }
           if (mounted) setState(() {});
         }
@@ -175,3 +148,10 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         final filtrados = todos.where((m) => (widget.filtroCat == 'Todos' || m['categoria'] == widget.filtroCat) && (!isFS || subGenero == 'Todos' || m['genero'] == subGenero) && (widget.filtroIdioma == 'Todos' || m['idioma'] == widget.filtroIdioma) && (widget.textoBusca.isEmpty || (m['titulo'] ?? '').toString().toLowerCase().contains(widget.textoBusca) || (m['local'] ?? '').toString().toLowerCase().contains(widget.textoBusca))).toList();
         return Column(children: [
           if (isFS)
+            SizedBox(height: 44, child: ListView.builder(scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), itemCount: gens.length, itemBuilder: (c, i) => Padding(padding: EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(gens[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), selected: subGenero == gens[i], selectedColor: Colors.amber, onSelected: (_) => setState(() => subGenero = gens[i]))))),
+          Expanded(child: GridView.builder(padding: EdgeInsets.all(10), gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8), itemCount: filtrados.length, itemBuilder: (c, i) => cardCapa(filtrados[i]))),
+        ]);
+      },
+    );
+  }
+}

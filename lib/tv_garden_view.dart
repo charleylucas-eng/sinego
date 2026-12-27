@@ -47,14 +47,7 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
           },
           onNavigationRequest: (req) {
             final u = req.url.toLowerCase();
-            if (u.contains('tvgarden') ||
-                u.contains('pluto') ||
-                u.contains('plex') ||
-                u.contains('distro') ||
-                u.contains('runtime') ||
-                u.contains('redbull') ||
-                u.contains('netmovies') ||
-                u.contains('viki')) {
+            if (u.contains('tvgarden') || u.contains('pluto') || u.contains('plex') || u.contains('distro') || u.contains('runtime') || u.contains('redbull') || u.contains('netmovies') || u.contains('viki')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;

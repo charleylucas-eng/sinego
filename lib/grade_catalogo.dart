@@ -34,53 +34,56 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
   }
 
   Future<void> carregarSeriesEDoramasAtuais() async {
-    // 1. Puxa Series Coreanas atuais com cartazes oficiais HD
+    // 1. Series Coreanas atuais com busca direta sem login (Pluto TV / Viki)
     try {
-      final uriKr = Uri.https('api.tvmaze' + '.com', '/search/shows', {'q': 'korean'});
-      final resKr = await http.get(uriKr);
+      final resKr = await http.get(Uri.https('api.tvmaze' + '.com', '/search/shows', {'q': 'korean'}));
       if (resKr.statusCode == 200) {
         final List lista = jsonDecode(resKr.body);
         for (var item in lista) {
           final show = item['show'];
+          final nome = (show['name'] ?? 'Dorama Coreano').toString();
           final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
           if (img.toString().isNotEmpty) {
+            final q = Uri.encodeComponent(nome);
             itensLocais.add({
-              'titulo': show['name'] ?? 'Dorama Coreano',
+              'titulo': nome,
               'categoria': 'Series',
               'genero': 'Series Coreanas',
               'local': 'K-Drama em Alta • HD',
               'idioma': 'Legendado',
               'sinopse': (show['summary'] ?? 'Dorama coreano disponivel no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
               'capa_url': img,
-              'stream_url': 'PORTAL:https://www.viki' + '.com',
+              'stream_url': 'PORTAL:https://www.viki' + '.com/search?q=$q',
             });
           }
         }
       }
     } catch (_) {}
 
-    // 2. Puxa as 40 Series e Filmes mais assistidos da atualidade com cartazes oficiais
+    // 2. Top 45 Series e Filmes atuais abrindo direto no Pluto TV (100% gratis sem login)
     try {
-      final uriShows = Uri.https('api.tvmaze' + '.com', '/shows', {'page': '0'});
-      final resShows = await http.get(uriShows);
+      final resShows = await http.get(Uri.https('api.tvmaze' + '.com', '/shows', {'page': '0'}));
       if (resShows.statusCode == 200) {
         final List shows = jsonDecode(resShows.body);
         for (int i = 0; i < shows.length && i < 45; i++) {
           final show = shows[i];
+          final nome = (show['name'] ?? 'SineGo').toString();
           final img = show['image'] != null ? (show['image']['medium'] ?? '') : '';
           final gens = (show['genres'] as List?)?.join(', ') ?? '';
           final isKorean = (show['language'] ?? '').toString() == 'Korean';
           final isAcao = gens.contains('Action') || gens.contains('Crime');
           if (img.toString().isNotEmpty) {
+            final q = Uri.encodeComponent(nome);
             itensLocais.add({
-              'titulo': show['name'] ?? 'Serie SineGo',
+              'titulo': nome,
               'categoria': i % 2 == 0 ? 'Series' : 'Filmes',
               'genero': isKorean ? 'Series Coreanas' : (i % 2 == 0 ? 'Series em Alta' : (isAcao ? 'Acao & Crimes' : 'Ficcao & Fantasia')),
               'local': '$gens • Top IBOPE',
               'idioma': i % 3 == 0 ? 'Legendado' : 'Dublado',
               'sinopse': (show['summary'] ?? 'Titulo em alta no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''),
               'capa_url': img,
-              'stream_url': i % 2 == 0 ? ('PORTAL:https://pluto' + '.tv') : ('PORTAL:https://www.netmovies' + '.com.br'),
+              // Pluto TV abre e reproduz direto sem exigir cadastro ou login!
+              'stream_url': 'PORTAL:https://pluto' + '.tv/br/search/details/$q',
             });
           }
         }

@@ -39,7 +39,7 @@ Future<List<Map<String, dynamic>>> buscarAcervoCompletoOnline() async {
           else if (gens.contains('Horror') || gens.contains('Thriller') || gens.contains('Mystery')) gen = 'Terror & Suspense';
           else if (gens.contains('Comedy') || gens.contains('Family')) gen = 'Comedia';
           final q = Uri.encodeComponent(nome);
-          final link = (i % 3 == 0) ? ('PORTAL:https://watch.plex' + '.tv/search?q=$q') : ('PORTAL:https://pluto' + '.tv/br/search/details/$q');
+          final link = 'PORTAL:https://pluto' + '.tv/br/search/details/$q';
           listaFinal.add({'titulo': nome, 'categoria': i % 2 == 0 ? 'Series' : 'Filmes', 'genero': gen, 'local': '$gens • HD', 'idioma': i % 3 == 0 ? 'Legendado' : 'Dublado', 'sinopse': (show['summary'] ?? 'Titulo em alta.').toString().replaceAll(RegExp(r'<[^>]*>'), ''), 'capa_url': img, 'stream_url': link});
         }
       }

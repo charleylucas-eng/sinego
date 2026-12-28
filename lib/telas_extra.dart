@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:video_player/video_player.dart';
-import 'package:chewie/chewie.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:http/http.dart' as http;
-import 'tv_garden_view.dart';
+
+export 'tela_player.dart';
 
 class EngrenagemConfigScreen extends StatefulWidget {
   @override
@@ -164,26 +162,3 @@ class _ImportarCatalogoScreenState extends State<ImportarCatalogoScreen> {
     );
   }
 }
-
-class PlayerScreen extends StatefulWidget {
-  final String titulo;
-  final String streamUrl;
-  PlayerScreen({required this.titulo, required this.streamUrl});
-  @override
-  State<PlayerScreen> createState() => _PlayerScreenState();
-}
-
-class _PlayerScreenState extends State<PlayerScreen> {
-  VideoPlayerController? vCtrl;
-  ChewieController? cCtrl;
-  bool usarPortal = false;
-  String urlPortal = '';
-
-  @override
-  void initState() {
-    super.initState();
-    WakelockPlus.enable();
-    if (widget.streamUrl.startsWith('PORTAL:')) {
-      usarPortal = true;
-      urlPortal = widget.streamUrl.replaceFirst('PORTAL:', '');
-    } else {

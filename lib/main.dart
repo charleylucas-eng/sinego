@@ -36,23 +36,6 @@ class _AppLoaderState extends State<AppLoader> {
   Future<void> iniciarSistema() async {
     try {
       await Firebase.initializeApp(options: kFirebaseOptions);
-      if (FirebaseAuth.instance.currentUser == null) {
-        final anon = await FirebaseAuth.instance.signInAnonymously();
-        final uid = anon.user!.uid;
-        final docRef = FirebaseFirestore.instance.collection('usuarios').doc(uid);
-        if (!(await docRef.get()).exists) {
-          await docRef.set({
-            'uid': uid,
-            'email': 'Teste 5 Dias (${uid.substring(0, 5)})',
-            'role': 'cliente',
-            'status': 'teste',
-            'nivel_plano': 'essencial',
-            'plano_atual': '5 Dias Gratis Automatico',
-            'valor_pago': 0.0,
-            'expira_em': Timestamp.fromDate(DateTime.now().add(Duration(days: 5))),
-          });
-        }
-      }
     } catch (_) {}
     if (mounted) setState(() => pronto = true);
   }
@@ -64,7 +47,20 @@ class _AppLoaderState extends State<AppLoader> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: Color(0xFF0A0C10), primaryColor: Color(0xFFE50914)),
       home: pronto
-          ? Shortcuts(shortcuts: {LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(), LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent()}, child: VitrinePrincipalScreen())
+          ? Shortcuts(
+              shortcuts: {LogicalKeySet(LogicalKeyboardKey.select): ActivateIntent(), LogicalKeySet(LogicalKeyboardKey.enter): ActivateIntent()},
+              child: StreamBuilder<User?>(
+                stream: FirebaseAuth.instance.authStateChanges(),
+                builder: (context, snap) {
+                  final user = snap.data;
+                  final isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
+                  if (user == null || (!user.emailVerified && !isAdmin)) {
+                    return LoginCodigoScreen();
+                  }
+                  return VitrinePrincipalScreen();
+                },
+              ),
+            )
           : Scaffold(backgroundColor: Color(0xFF0A0C10), body: Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))),
     );
   }
@@ -122,10 +118,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
 
   Future<void> clicarItem(Map<String, dynamic> item) async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
-      return;
-    }
+    if (user == null) return;
 
     final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
     final dados = doc.data() ?? {};
@@ -149,8 +142,6 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     if (!mounted) return;
     if (liberado) {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlayerScreen(titulo: item['titulo'] ?? 'SineGo', streamUrl: item['stream_url'] ?? '')));
-    } else if (user.isAnonymous) {
-      Navigator.push(context, MaterialPageRoute(builder: (c) => LoginCodigoScreen(irDiretoParaPix: true)));
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (c) => PlanosPixScreen(forcarCompleto: precisaComp)));
     }
@@ -162,67 +153,64 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
     final isWatch = larg < 300;
     final isTV = larg > 750;
     final filtroCat = menus[indiceMenu]['filtro'] as String;
+    final user = FirebaseAuth.instance.currentUser;
+    final isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
 
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snap) {
-        final user = snap.data;
-        final isAdmin = user != null && user.email?.toLowerCase() == kAdminEmail.toLowerCase();
-        return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            title: Row(children: [
-              Image.asset('assets/logo.png', height: 32, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28)),
-              SizedBox(width: 8),
-              Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22)),
-            ]),
-            actions: [
-              if (isAdmin)
-                IconButton(icon: Icon(Icons.admin_panel_settings, color: Colors.amber, size: 28), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen()))),
-              if (!isWatch)
-                TextButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => isAdmin ? AdminDashboardScreen() : LoginCodigoScreen(irDiretoParaPix: !isAdmin))),
-                  icon: Icon(isAdmin ? Icons.dashboard : Icons.workspace_premium, color: Colors.amber, size: 18),
-                  label: Text(isAdmin ? 'Painel ADM' : 'Assinar VIP', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12)),
-                ),
-            ],
-          ),
-          body: Column(children: [
-            if (!isWatch && filtroCat != 'TV Mundo')
-              Padding(
-                padding: EdgeInsets.fromLTRB(10, 8, 10, 4),
-                child: Row(children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 38,
-                      child: TextField(
-                        controller: buscaCtrl,
-                        onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
-                        decoration: InputDecoration(hintText: 'Buscar filme, serie, ritmo ou estado...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
-                      ),
-                    ),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        title: Row(children: [
+          Image.asset('assets/logo.png', height: 32, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 28)),
+          SizedBox(width: 8),
+          Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: isWatch ? 14 : 22, letterSpacing: 1.1)),
+        ]),
+        actions: [
+          if (isAdmin)
+            IconButton(icon: Icon(Icons.admin_panel_settings, color: Colors.amber, size: 28), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AdminDashboardScreen()))),
+          if (!isWatch)
+            TextButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => isAdmin ? AdminDashboardScreen() : PlanosPixScreen())),
+              icon: Icon(isAdmin ? Icons.dashboard : Icons.workspace_premium, color: Colors.amber, size: 18),
+              label: Text(isAdmin ? 'Painel ADM' : 'Assinar VIP', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+          IconButton(icon: Icon(Icons.logout, size: 20, color: Colors.white54), onPressed: () => FirebaseAuth.instance.signOut()),
+        ],
+      ),
+      body: Column(children: [
+        if (!isWatch && filtroCat != 'TV Mundo')
+          Padding(
+            padding: EdgeInsets.fromLTRB(12, 6, 12, 4),
+            child: Row(children: [
+              Expanded(
+                child: SizedBox(
+                  height: 38,
+                  child: TextField(
+                    controller: buscaCtrl,
+                    onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
+                    decoration: InputDecoration(hintText: 'Buscar filme, serie, dorama ou canal...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
                   ),
-                  SizedBox(width: 6),
-                  DropdownButton<String>(value: filtroIdioma, dropdownColor: Color(0xFF161A23), items: ['Todos', 'Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 12)))).toList(), onChanged: (v) => setState(() => filtroIdioma = v!)),
-                ]),
+                ),
               ),
-            SizedBox(
-              height: 40,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                itemCount: menus.length,
-                itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
-              ),
-            ),
-            Expanded(
-              child: filtroCat == 'TV Mundo'
-                  ? TvGardenWidget()
-                  : GradeCatalogoWidget(filtroCat: filtroCat, filtroIdioma: filtroIdioma, textoBusca: textoBusca, isWatch: isWatch, isTV: isTV, onClicarItem: clicarItem),
-            ),
-          ]),
-        );
-      },
+              SizedBox(width: 8),
+              DropdownButton<String>(value: filtroIdioma, dropdownColor: Color(0xFF161A23), items: ['Todos', 'Dublado', 'Legendado'].map((e) => DropdownMenuItem(value: e, child: Text(e, style: TextStyle(fontSize: 12)))).toList(), onChanged: (v) => setState(() => filtroIdioma = v!)),
+            ]),
+          ),
+        SizedBox(
+          height: 40,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            itemCount: menus.length,
+            itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
+          ),
+        ),
+        Expanded(
+          child: filtroCat == 'TV Mundo'
+              ? TvGardenWidget()
+              : GradeCatalogoWidget(filtroCat: filtroCat, filtroIdioma: filtroIdioma, textoBusca: textoBusca, isWatch: isWatch, isTV: isTV, onClicarItem: clicarItem),
+        ),
+      ]),
     );
   }
 }

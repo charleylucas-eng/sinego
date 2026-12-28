@@ -12,55 +12,90 @@ class EngrenagemConfigScreen extends StatefulWidget {
 }
 
 class _EngrenagemConfigScreenState extends State<EngrenagemConfigScreen> {
-  final pixCtrl = TextEditingController();
-  final tokenCtrl = TextEditingController();
-  final cEssCtrl = TextEditingController();
-  final cCompCtrl = TextEditingController();
-  final eM = TextEditingController();
-  final cM = TextEditingController();
+  final pixCtrl = TextEditingController(text: 'sua-chave-pix@email.com');
+  final tokenCtrl = TextEditingController(text: 'SEU_TOKEN_MERCADO_PAGO_AQUI');
+  final cEssCtrl = TextEditingController(text: '0.0');
+  final cCompCtrl = TextEditingController(text: '0.0');
+  final eM = TextEditingController(text: '12.99');
+  final cM = TextEditingController(text: '39.90');
+  bool salvando = false;
 
   @override
   void initState() {
     super.initState();
-    FirebaseFirestore.instance.collection('config_adm').doc('geral').get().then((d) {
-      if (d.exists) {
+    carregarDados();
+  }
+
+  Future<void> carregarDados() async {
+    try {
+      final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
+      final d = await docRef.get();
+      if (d.exists && d.data() != null) {
         final m = d.data()!;
-        pixCtrl.text = m['pix_chave'] ?? '';
-        tokenCtrl.text = m['mp_access_token'] ?? '';
-        cEssCtrl.text = '${m['custo_fornecedor_essencial'] ?? 0.0}';
-        cCompCtrl.text = '${m['custo_fornecedor_completo'] ?? 0.0}';
-        eM.text = '${m['essencial_mensal'] ?? 12.99}';
-        cM.text = '${m['completo_mensal'] ?? 39.90}';
+        if (mounted) {
+          setState(() {
+            pixCtrl.text = (m['pix_chave'] ?? '').toString();
+            tokenCtrl.text = (m['mp_access_token'] ?? '').toString();
+            cEssCtrl.text = '${m['custo_fornecedor_essencial'] ?? 0.0}';
+            cCompCtrl.text = '${m['custo_fornecedor_completo'] ?? 0.0}';
+            eM.text = '${m['essencial_mensal'] ?? 12.99}';
+            cM.text = '${m['completo_mensal'] ?? 39.90}';
+          });
+        }
+      } else {
+        await docRef.set({
+          'pix_chave': pixCtrl.text,
+          'mp_access_token': tokenCtrl.text,
+          'custo_fornecedor_essencial': 0.0,
+          'custo_fornecedor_completo': 0.0,
+          'essencial_mensal': 12.99,
+          'essencial_trimestral': 34.90,
+          'essencial_anual': 119.90,
+          'completo_mensal': 39.90,
+          'completo_trimestral': 104.90,
+          'completo_anual': 349.90,
+        });
       }
-    });
+    } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Engrenagem ADM')),
+      appBar: AppBar(title: Text('Engrenagem ADM & Recebimentos')),
       body: ListView(padding: EdgeInsets.all(16), children: [
-        TextField(controller: pixCtrl, decoration: InputDecoration(labelText: 'Sua Chave PIX')),
-        TextField(controller: tokenCtrl, decoration: InputDecoration(labelText: 'Access Token Mercado Pago')),
-        TextField(controller: cEssCtrl, decoration: InputDecoration(labelText: 'Custo Login Fornecedor Essencial')),
-        TextField(controller: cCompCtrl, decoration: InputDecoration(labelText: 'Custo Login Fornecedor Completo')),
-        TextField(controller: eM, decoration: InputDecoration(labelText: 'Preco Mensal Essencial')),
-        TextField(controller: cM, decoration: InputDecoration(labelText: 'Preco Mensal Completo')),
-        SizedBox(height: 16),
+        TextField(controller: pixCtrl, decoration: InputDecoration(labelText: 'Sua Chave PIX', border: OutlineInputBorder())),
+        SizedBox(height: 12),
+        TextField(controller: tokenCtrl, decoration: InputDecoration(labelText: 'Access Token Mercado Pago', border: OutlineInputBorder())),
+        SizedBox(height: 12),
+        TextField(controller: cEssCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Custo Fornecedor Essencial (R\$)', border: OutlineInputBorder())),
+        SizedBox(height: 12),
+        TextField(controller: cCompCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Custo Fornecedor Completo (R\$)', border: OutlineInputBorder())),
+        SizedBox(height: 12),
+        TextField(controller: eM, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Preco Mensal Essencial (R\$)', border: OutlineInputBorder())),
+        SizedBox(height: 12),
+        TextField(controller: cM, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Preco Mensal Completo VIP (R\$)', border: OutlineInputBorder())),
+        SizedBox(height: 18),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
-          onPressed: () async {
-            await FirebaseFirestore.instance.collection('config_adm').doc('geral').update({
-              'pix_chave': pixCtrl.text.trim(),
-              'mp_access_token': tokenCtrl.text.trim(),
-              'custo_fornecedor_essencial': double.tryParse(cEssCtrl.text) ?? 0.0,
-              'custo_fornecedor_completo': double.tryParse(cCompCtrl.text) ?? 0.0,
-              'essencial_mensal': double.tryParse(eM.text) ?? 12.99,
-              'completo_mensal': double.tryParse(cM.text) ?? 39.90,
-            });
-            if (mounted) Navigator.pop(context);
-          },
-          child: Text('Salvar Configuracoes'),
+          style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(48)),
+          onPressed: salvando
+              ? null
+              : () async {
+                  setState(() => salvando = true);
+                  await FirebaseFirestore.instance.collection('config_adm').doc('geral').set({
+                    'pix_chave': pixCtrl.text.trim(),
+                    'mp_access_token': tokenCtrl.text.trim(),
+                    'custo_fornecedor_essencial': double.tryParse(cEssCtrl.text) ?? 0.0,
+                    'custo_fornecedor_completo': double.tryParse(cCompCtrl.text) ?? 0.0,
+                    'essencial_mensal': double.tryParse(eM.text) ?? 12.99,
+                    'completo_mensal': double.tryParse(cM.text) ?? 39.90,
+                  }, SetOptions(merge: true));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('Dados salvos com sucesso!')));
+                    Navigator.pop(context);
+                  }
+                },
+          child: Text(salvando ? 'Salvando...' : 'Salvar Configuracoes', style: TextStyle(fontWeight: FontWeight.bold)),
         ),
       ]),
     );
@@ -150,53 +185,3 @@ class PlayerScreen extends StatefulWidget {
   final String streamUrl;
   PlayerScreen({required this.titulo, required this.streamUrl});
   @override
-  State<PlayerScreen> createState() => _PlayerScreenState();
-}
-
-class _PlayerScreenState extends State<PlayerScreen> {
-  VideoPlayerController? vCtrl;
-  ChewieController? cCtrl;
-  bool usarPortal = false;
-  String urlPortal = '';
-
-  @override
-  void initState() {
-    super.initState();
-    WakelockPlus.enable();
-    if (widget.streamUrl.startsWith('PORTAL:')) {
-      usarPortal = true;
-      urlPortal = widget.streamUrl.replaceFirst('PORTAL:', '');
-    } else {
-      vCtrl = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl))
-        ..initialize().then((_) {
-          if (mounted) setState(() => cCtrl = ChewieController(videoPlayerController: vCtrl!, autoPlay: true, allowedScreenSleep: false));
-        }).catchError((e) {
-          if (mounted) {
-            setState(() {
-              usarPortal = true;
-              urlPortal = 'https://pluto' + '.tv/br/on-demand';
-            });
-          }
-        });
-    }
-  }
-
-  @override
-  void dispose() {
-    WakelockPlus.disable();
-    vCtrl?.dispose();
-    cCtrl?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(title: Text(widget.titulo), backgroundColor: Colors.black),
-      body: usarPortal
-          ? TvGardenWidget(urlInicial: urlPortal)
-          : Center(child: cCtrl != null ? Chewie(controller: cCtrl!) : CircularProgressIndicator(color: Color(0xFFE50914))),
-    );
-  }
-}

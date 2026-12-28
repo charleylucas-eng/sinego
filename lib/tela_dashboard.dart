@@ -16,7 +16,7 @@ class AdminDashboardScreen extends StatelessWidget {
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance.collection('usuarios').snapshots(),
         builder: (context, uSnap) {
-          final users = uSnap.hasData ? uSnap.data!.docs : [];
+          final List<QueryDocumentSnapshot> users = uSnap.hasData ? uSnap.data!.docs : [];
           int testes = 0, pagantes = 0;
           double bruto = 0.0;
           for (var d in users) {

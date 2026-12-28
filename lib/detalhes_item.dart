@@ -1,10 +1,49 @@
 import 'package:flutter/material.dart';
 
+bool ehConteudoAdulto(Map<String, dynamic> item) {
+  final texto = '${item['titulo']} ${item['genero']} ${item['local']} ${item['categoria']}'.toLowerCase();
+  return texto.contains('+18') || texto.contains('adulto') || texto.contains('erot') || texto.contains('xxx');
+}
+
 void mostrarDetalhesItem(BuildContext context, Map<String, dynamic> item, Function(Map<String, dynamic>) onAssistir) {
+  if (ehConteudoAdulto(item)) {
+    final anoCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: Color(0xFF141821),
+        title: Row(children: [Icon(Icons.warning_amber_rounded, color: Colors.red), SizedBox(width: 8), Text('Conteudo +18')]),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Este conteudo e restrito para maiores de 18 anos. Informe seu ano de nascimento para continuar:'),
+          SizedBox(height: 12),
+          TextField(controller: anoCtrl, keyboardType: TextInputType.number, maxLength: 4, decoration: InputDecoration(labelText: 'Ano de Nascimento (ex: 1995)', border: OutlineInputBorder())),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text('Cancelar')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914)),
+            onPressed: () {
+              final ano = int.tryParse(anoCtrl.text.trim()) ?? 2026;
+              if (DateTime.now().year - ano >= 18) {
+                Navigator.pop(d);
+                onAssistir(item);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Acesso bloqueado para menores de 18 anos.')));
+              }
+            },
+            child: Text('Confirmar Maioridade'),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+
   if (item['categoria'] == 'TV Aberta' || item['categoria'] == 'Musicas 24h') {
     onAssistir(item);
     return;
   }
+
   showModalBottomSheet(
     context: context,
     backgroundColor: Color(0xFF12161F),

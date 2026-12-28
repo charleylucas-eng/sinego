@@ -45,7 +45,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
             final lang = (show['language'] ?? '').toString();
             if (img.toString().isNotEmpty && (termo == 'korean' || lang == 'Korean' || lang == 'Japanese')) {
               final q = Uri.encodeComponent(nome);
-              itensLocais.add({'titulo': nome, 'categoria': 'Series', 'genero': 'Series Coreanas', 'local': 'Dorama Asiatico • Sem Login', 'idioma': 'Legendado', 'sinopse': (show['summary'] ?? 'Dorama no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''), 'capa_url': img, 'stream_url': 'PORTAL:https://pluto' + '.tv/br/search/details/$q'});
+              itensLocais.add({'titulo': nome, 'categoria': 'Series', 'genero': 'Series Coreanas', 'local': 'Dorama Asiatico • HD', 'idioma': 'Legendado', 'sinopse': (show['summary'] ?? 'Dorama disponivel no SineGo.').toString().replaceAll(RegExp(r'<[^>]*>'), ''), 'capa_url': img, 'stream_url': 'PORTAL:https://pluto' + '.tv/br/search/details/$q'});
             }
           }
         }
@@ -101,9 +101,48 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
     } catch (_) {}
   }
 
+  Widget bannerHero(Map<String, dynamic> destaque) {
+    return InkWell(
+      focusColor: Color(0xFFE50914).withOpacity(0.4),
+      onTap: () => mostrarDetalhesItem(context, destaque, widget.onClicarItem),
+      child: Container(
+        height: widget.isTV ? 230 : 185,
+        margin: EdgeInsets.fromLTRB(12, 8, 12, 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          image: DecorationImage(image: AssetImage('assets/logo.png'), fit: BoxFit.cover),
+          boxShadow: [BoxShadow(color: Color(0xFFE50914).withOpacity(0.35), blurRadius: 12)],
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withOpacity(0.92)]),
+          ),
+          padding: EdgeInsets.all(14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: Color(0xFFE50914), borderRadius: BorderRadius.circular(4)), child: Text('DESTAQUE SINEGO • 5 DIAS GRATIS', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold))),
+                SizedBox(height: 4),
+                Text(destaque['titulo'] ?? 'SineGo Cinema & TV', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              ]),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+              onPressed: () => mostrarDetalhesItem(context, destaque, widget.onClicarItem),
+              icon: Icon(Icons.play_arrow),
+              label: Text('Assistir', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget cardCapa(Map<String, dynamic> item, {double larg = 118}) {
     final capa = (item['capa_url'] ?? '').toString();
     return InkWell(
+      focusColor: Color(0xFFE50914).withOpacity(0.5),
       onTap: () => mostrarDetalhesItem(context, item, widget.onClicarItem),
       child: Container(
         width: larg,
@@ -133,25 +172,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         final todos = [if (s.hasData) ...s.data!.docs.map((d) => d.data() as Map<String, dynamic>), ...itensLocais];
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           return ListView(padding: EdgeInsets.only(bottom: 24), children: [
+            if (!widget.isWatch && todos.isNotEmpty) bannerHero(todos[0]),
             secao('Acao, Crimes & Aventuras', todos.where((m) => m['genero'] == 'Acao & Crimes').toList()),
             secao('Series Coreanas & Doramas em Alta', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
             secao('Romance & Dramas Mais Assistidos', todos.where((m) => m['genero'] == 'Romance & Drama').toList()),
-            secao('Ficcao Cientifica, Fantasia & Animes', todos.where((m) => m['genero'] == 'Ficcao & Fantasia').toList()),
-            secao('Terror, Suspense & Misterio', todos.where((m) => m['genero'] == 'Terror & Suspense').toList()),
-            secao('Comedia & Familia', todos.where((m) => m['genero'] == 'Comedia').toList()),
-            secao('TV Aberta Local & Nacional', todos.where((m) => m['categoria'] == 'TV Aberta').toList()),
-            secao('Radios & Musicas 24h', todos.where((m) => m['categoria'] == 'Musicas 24h').toList()),
-          ]);
-        }
-        final isFS = widget.filtroCat == 'Filmes' || widget.filtroCat == 'Series';
-        final gens = widget.filtroCat == 'Filmes' ? generosFilmes : generosSeries;
-        final filtrados = todos.where((m) => (widget.filtroCat == 'Todos' || m['categoria'] == widget.filtroCat) && (!isFS || subGenero == 'Todos' || m['genero'] == subGenero) && (widget.filtroIdioma == 'Todos' || m['idioma'] == widget.filtroIdioma) && (widget.textoBusca.isEmpty || (m['titulo'] ?? '').toString().toLowerCase().contains(widget.textoBusca) || (m['local'] ?? '').toString().toLowerCase().contains(widget.textoBusca))).toList();
-        return Column(children: [
-          if (isFS)
-            SizedBox(height: 44, child: ListView.builder(scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), itemCount: gens.length, itemBuilder: (c, i) => Padding(padding: EdgeInsets.only(right: 6), child: ChoiceChip(label: Text(gens[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)), selected: subGenero == gens[i], selectedColor: Colors.amber, onSelected: (_) => setState(() => subGenero = gens[i]))))),
-          Expanded(child: GridView.builder(padding: EdgeInsets.all(10), gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: widget.isWatch ? 2 : (widget.isTV ? 5 : 3), childAspectRatio: 0.68, crossAxisSpacing: 8, mainAxisSpacing: 8), itemCount: filtrados.length, itemBuilder: (c, i) => cardCapa(filtrados[i]))),
-        ]);
-      },
-    );
-  }
-}

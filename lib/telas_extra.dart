@@ -30,30 +30,15 @@ class _EngrenagemConfigScreenState extends State<EngrenagemConfigScreen> {
     try {
       final docRef = FirebaseFirestore.instance.collection('config_adm').doc('geral');
       final d = await docRef.get();
-      if (d.exists && d.data() != null) {
+      if (d.exists && d.data() != null && mounted) {
         final m = d.data()!;
-        if (mounted) {
-          setState(() {
-            pixCtrl.text = (m['pix_chave'] ?? '').toString();
-            tokenCtrl.text = (m['mp_access_token'] ?? '').toString();
-            cEssCtrl.text = '${m['custo_fornecedor_essencial'] ?? 0.0}';
-            cCompCtrl.text = '${m['custo_fornecedor_completo'] ?? 0.0}';
-            eM.text = '${m['essencial_mensal'] ?? 12.99}';
-            cM.text = '${m['completo_mensal'] ?? 39.90}';
-          });
-        }
-      } else {
-        await docRef.set({
-          'pix_chave': pixCtrl.text,
-          'mp_access_token': tokenCtrl.text,
-          'custo_fornecedor_essencial': 0.0,
-          'custo_fornecedor_completo': 0.0,
-          'essencial_mensal': 12.99,
-          'essencial_trimestral': 34.90,
-          'essencial_anual': 119.90,
-          'completo_mensal': 39.90,
-          'completo_trimestral': 104.90,
-          'completo_anual': 349.90,
+        setState(() {
+          pixCtrl.text = (m['pix_chave'] ?? '').toString();
+          tokenCtrl.text = (m['mp_access_token'] ?? '').toString();
+          cEssCtrl.text = '${m['custo_fornecedor_essencial'] ?? 0.0}';
+          cCompCtrl.text = '${m['custo_fornecedor_completo'] ?? 0.0}';
+          eM.text = '${m['essencial_mensal'] ?? 12.99}';
+          cM.text = '${m['completo_mensal'] ?? 39.90}';
         });
       }
     } catch (_) {}
@@ -185,3 +170,20 @@ class PlayerScreen extends StatefulWidget {
   final String streamUrl;
   PlayerScreen({required this.titulo, required this.streamUrl});
   @override
+  State<PlayerScreen> createState() => _PlayerScreenState();
+}
+
+class _PlayerScreenState extends State<PlayerScreen> {
+  VideoPlayerController? vCtrl;
+  ChewieController? cCtrl;
+  bool usarPortal = false;
+  String urlPortal = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WakelockPlus.enable();
+    if (widget.streamUrl.startsWith('PORTAL:')) {
+      usarPortal = true;
+      urlPortal = widget.streamUrl.replaceFirst('PORTAL:', '');
+    } else {

@@ -112,6 +112,7 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Color(0xFF0A0C10),
+      resizeToAvoidBottomInset: false,
       body: Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(24),
@@ -133,9 +134,20 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
               ),
               SizedBox(height: 20),
               if (!aguardandoConfirmacaoEmail) ...[
-                TextField(controller: emailCtrl, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: 'E-mail', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)))),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(labelText: 'E-mail', prefixIcon: Icon(Icons.email_outlined), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+                ),
                 SizedBox(height: 14),
-                TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (minimo 6 digitos)', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)))),
+                TextField(
+                  controller: senhaCtrl,
+                  obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => entrarOuCadastrar(),
+                  decoration: InputDecoration(labelText: 'Senha (minimo 6 digitos)', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
+                ),
                 SizedBox(height: 18),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),

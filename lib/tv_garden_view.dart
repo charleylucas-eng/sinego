@@ -14,13 +14,17 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
   bool carregando = true;
   int portalAtual = 0;
 
+  // Cada botao abaixo abre diretamente o pais selecionado no TV Garden (100% navegavel pelo controle remoto)
   final List<Map<String, String>> portais = [
-    {'nome': 'TV Garden (Globo 3D)', 'url': 'https://tvgarden' + '.world/'},
-    {'nome': 'Pluto TV Ao Vivo', 'url': 'https://pluto' + '.tv/br/live-tv'},
-    {'nome': 'Pluto TV Filmes', 'url': 'https://pluto' + '.tv/br/on-demand'},
-    {'nome': 'Runtime Brasil', 'url': 'https://www.runtime' + '.tv'},
+    {'nome': 'Globo 3D Mundo', 'url': 'https://tvgarden' + '.world/'},
+    {'nome': 'Brasil TVs', 'url': 'https://tvgarden' + '.world/br'},
+    {'nome': 'Estados Unidos', 'url': 'https://tvgarden' + '.world/us'},
+    {'nome': 'Portugal TVs', 'url': 'https://tvgarden' + '.world/pt'},
+    {'nome': 'Coreia do Sul', 'url': 'https://tvgarden' + '.world/kr'},
+    {'nome': 'Japao TVs', 'url': 'https://tvgarden' + '.world/jp'},
+    {'nome': 'Argentina TVs', 'url': 'https://tvgarden' + '.world/ar'},
+    {'nome': 'Runtime Filmes', 'url': 'https://www.runtime' + '.tv'},
     {'nome': 'NetMovies Gratis', 'url': 'https://www.netmovies' + '.com.br'},
-    {'nome': 'Red Bull TV', 'url': 'https://www.redbull' + '.com/br-pt/live-events'},
   ];
 
   @override
@@ -37,26 +41,23 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             if (mounted) setState(() => carregando = true);
           },
           onPageFinished: (_) {
-            // Forca som ligado (desmuta) e volume 100% em qualquer player web
+            // Desmuta automaticamente e facilita foco dos canais para controle remoto da TV
             ctrl.runJavaScript("""
               setInterval(() => {
                 document.querySelectorAll('video, audio').forEach(v => {
                   v.muted = false;
                   v.volume = 1.0;
                 });
-                document.querySelectorAll('button, [aria-label]').forEach(b => {
-                  let lbl = (b.getAttribute('aria-label') || b.innerText || '').toLowerCase();
-                  if (lbl.includes('unmute') || lbl.includes('ativar som') || lbl.includes('ativar o som') || lbl === 'ok' || lbl === 'aceitar') {
-                    b.click();
-                  }
+                document.querySelectorAll('a, button, li').forEach(el => {
+                  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
                 });
-              }, 1000);
+              }, 1200);
             """);
             if (mounted) setState(() => carregando = false);
           },
           onNavigationRequest: (req) {
             final u = req.url.toLowerCase();
-            if (u.contains('tvgarden') || u.contains('pluto') || u.contains('runtime') || u.contains('netmovies') || u.contains('redbull') || u.contains('viki')) {
+            if (u.contains('tvgarden') || u.contains('runtime') || u.contains('netmovies') || u.contains('pluto') || u.contains('viki')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;

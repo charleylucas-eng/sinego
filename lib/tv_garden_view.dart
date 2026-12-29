@@ -16,10 +16,10 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
 
   final List<Map<String, String>> portais = [
     {'nome': 'TV Garden (Globo 3D)', 'url': 'https://tvgarden' + '.world/'},
-    {'nome': 'Pluto TV (Sem Login)', 'url': 'https://pluto' + '.tv/br/live-tv'},
-    {'nome': 'Plex Free (+50k Titulos)', 'url': 'https://watch.plex' + '.tv/movies-and-shows'},
-    {'nome': 'Runtime Filmes', 'url': 'https://www.runtime' + '.tv'},
-    {'nome': 'DistroTV Gratis', 'url': 'https://www.distro' + '.tv'},
+    {'nome': 'Pluto TV Ao Vivo', 'url': 'https://pluto' + '.tv/br/live-tv'},
+    {'nome': 'Pluto TV Filmes', 'url': 'https://pluto' + '.tv/br/on-demand'},
+    {'nome': 'Runtime Brasil', 'url': 'https://www.runtime' + '.tv'},
+    {'nome': 'NetMovies Gratis', 'url': 'https://www.netmovies' + '.com.br'},
     {'nome': 'Red Bull TV', 'url': 'https://www.redbull' + '.com/br-pt/live-events'},
   ];
 
@@ -37,17 +37,26 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             if (mounted) setState(() => carregando = true);
           },
           onPageFinished: (_) {
+            // Forca som ligado (desmuta) e volume 100% em qualquer player web
             ctrl.runJavaScript("""
-              document.querySelectorAll('button, a').forEach(b => {
-                let t = (b.innerText || '').toLowerCase().trim();
-                if (t === 'ok' || t === 'aceitar' || t === 'accept' || t === 'concordo' || t === 'continue without signing in' || t === 'continuar sem entrar') b.click();
-              });
+              setInterval(() => {
+                document.querySelectorAll('video, audio').forEach(v => {
+                  v.muted = false;
+                  v.volume = 1.0;
+                });
+                document.querySelectorAll('button, [aria-label]').forEach(b => {
+                  let lbl = (b.getAttribute('aria-label') || b.innerText || '').toLowerCase();
+                  if (lbl.includes('unmute') || lbl.includes('ativar som') || lbl.includes('ativar o som') || lbl === 'ok' || lbl === 'aceitar') {
+                    b.click();
+                  }
+                });
+              }, 1000);
             """);
             if (mounted) setState(() => carregando = false);
           },
           onNavigationRequest: (req) {
             final u = req.url.toLowerCase();
-            if (u.contains('tvgarden') || u.contains('pluto') || u.contains('plex') || u.contains('distro') || u.contains('runtime') || u.contains('redbull') || u.contains('netmovies') || u.contains('viki')) {
+            if (u.contains('tvgarden') || u.contains('pluto') || u.contains('runtime') || u.contains('netmovies') || u.contains('redbull') || u.contains('viki')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.prevent;
@@ -71,19 +80,22 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
       children: [
         if (widget.urlInicial.isEmpty)
           Container(
-            height: 44,
+            height: 48,
             color: Color(0xFF0E1117),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               itemCount: portais.length,
               itemBuilder: (c, i) => Padding(
-                padding: EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(portais[i]['nome']!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                  selected: portalAtual == i,
-                  selectedColor: Color(0xFFE50914),
-                  onSelected: (_) => trocarPortal(i),
+                padding: EdgeInsets.only(right: 8),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: portalAtual == i ? Color(0xFFE50914) : Color(0xFF1E2433),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  onPressed: () => trocarPortal(i),
+                  child: Text(portais[i]['nome']!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ),
             ),

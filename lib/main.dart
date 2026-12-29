@@ -197,12 +197,23 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
             ]),
           ),
         SizedBox(
-          height: 40,
+          height: 44,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             itemCount: menus.length,
-            itemBuilder: (c, i) => Padding(padding: EdgeInsets.symmetric(horizontal: 3), child: ChoiceChip(label: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)), selected: indiceMenu == i, selectedColor: Color(0xFFE50914), onSelected: (v) => setState(() => indiceMenu = i))),
+            itemBuilder: (c, i) => Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: indiceMenu == i ? Color(0xFFE50914) : Color(0xFF1E2433),
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: () => setState(() => indiceMenu = i),
+                child: Text(menus[i]['titulo'] as String, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ),
           ),
         ),
         Expanded(

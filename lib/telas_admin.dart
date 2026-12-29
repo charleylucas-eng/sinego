@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'tela_pix.dart';
+import 'teclado_tv.dart';
 
 export 'telas_extra.dart';
 export 'tela_dashboard.dart';
@@ -25,29 +26,12 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
   bool modoCadastro = false;
   bool aguardandoConfirmacaoEmail = false;
   bool carregando = false;
-  int campoAtivoTV = 0; // 0 = E-mail, 1 = Senha
+  int campoAtivoTV = 0;
 
-  final List<String> teclasTV = [
-    '1','2','3','4','5','6','7','8','9','0',
-    'q','w','e','r','t','y','u','i','o','p',
-    'a','s','d','f','g','h','j','k','l','_',
-    'z','x','c','v','b','n','m','@','.','-',
-  ];
-
-  void digitarTeclaTV(String tecla) {
-    final ctrl = campoAtivoTV == 0 ? emailCtrl : senhaCtrl;
-    setState(() {
-      ctrl.text = ctrl.text + tecla;
-    });
-  }
-
-  void apagarTeclaTV() {
-    final ctrl = campoAtivoTV == 0 ? emailCtrl : senhaCtrl;
-    if (ctrl.text.isNotEmpty) {
-      setState(() {
-        ctrl.text = ctrl.text.substring(0, ctrl.text.length - 1);
-      });
-    }
+  void digitarTV(String t) => setState(() => (campoAtivoTV == 0 ? emailCtrl : senhaCtrl).text += t);
+  void apagarTV() {
+    final c = campoAtivoTV == 0 ? emailCtrl : senhaCtrl;
+    if (c.text.isNotEmpty) setState(() => c.text = c.text.substring(0, c.text.length - 1));
   }
 
   Future<void> entrarOuCadastrar() async {
@@ -57,7 +41,6 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Digite um e-mail valido e senha de pelo menos 6 caracteres.')));
       return;
     }
-
     setState(() => carregando = true);
     try {
       UserCredential cred;
@@ -71,10 +54,7 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
       }
       await finalizarAcessoUsuario(cred.user!);
     } on FirebaseAuthException catch (e) {
-      String msg = 'Verifique seu e-mail e senha.';
-      if (e.code == 'email-already-in-use') msg = 'Este e-mail ja possui conta. Clique em Entrar.';
-      if (e.code == 'user-not-found' || e.code == 'invalid-credential') msg = 'Conta nao encontrada ou senha incorreta.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text(msg)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.red, content: Text('Erro: ${e.message}')));
     } finally {
       if (mounted) setState(() => carregando = false);
     }
@@ -88,7 +68,7 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
       if (user != null && (user.emailVerified || user.email?.toLowerCase() == kAdminEmail.toLowerCase())) {
         await finalizarAcessoUsuario(user);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.orange, content: Text('Abra seu e-mail e clique no link de confirmacao primeiro.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.orange, content: Text('Clique no link enviado ao seu e-mail primeiro.')));
       }
     } finally {
       if (mounted) setState(() => carregando = false);
@@ -103,9 +83,7 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
     kSessaoAtualDispositivo = novaSessao;
 
     final docRef = FirebaseFirestore.instance.collection('usuarios').doc(uid);
-    final snap = await docRef.get();
-
-    if (!snap.exists) {
+    if (!(await docRef.get()).exists) {
       await docRef.set({
         'uid': uid,
         'email': email,
@@ -120,100 +98,61 @@ class _LoginCodigoScreenState extends State<LoginCodigoScreen> {
     } else {
       await docRef.update({'session_id': novaSessao});
     }
-
-    if (!mounted) return;
-    if (Navigator.canPop(context)) {
-      if (!isAdmin && widget.irDiretoParaPix) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => PlanosPixScreen()));
-      } else {
-        Navigator.pop(context);
-      }
-    }
+    if (mounted && Navigator.canPop(context)) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final isTV = MediaQuery.of(context).size.width > 700;
-
     return Scaffold(
       backgroundColor: Color(0xFF0A0C10),
       resizeToAvoidBottomInset: false,
       body: Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(16),
-          child: isTV ? layoutSmartTV() : layoutCelular(),
+          child: isTV
+              ? Container(
+                  constraints: BoxConstraints(maxWidth: 880),
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: Color(0xFF141821), borderRadius: BorderRadius.circular(16)),
+                  child: Row(children: [
+                    Expanded(flex: 5, child: TecladoVirtualTV(onTecla: digitarTV, onApagar: apagarTV)),
+                    SizedBox(width: 24),
+                    Expanded(
+                      flex: 4,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Entrar na Smart TV', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        SizedBox(height: 14),
+                        InkWell(onTap: () => setState(() => campoAtivoTV = 0), child: Container(padding: EdgeInsets.all(12), decoration: BoxDecoration(color: Color(0xFF0E1117), borderRadius: BorderRadius.circular(8), border: Border.all(color: campoAtivoTV == 0 ? Color(0xFFE50914) : Colors.white24, width: 2)), child: Text(emailCtrl.text.isEmpty ? '1. Clique para E-mail' : emailCtrl.text))),
+                        SizedBox(height: 10),
+                        InkWell(onTap: () => setState(() => campoAtivoTV = 1), child: Container(padding: EdgeInsets.all(12), decoration: BoxDecoration(color: Color(0xFF0E1117), borderRadius: BorderRadius.circular(8), border: Border.all(color: campoAtivoTV == 1 ? Color(0xFFE50914) : Colors.white24, width: 2)), child: Text(senhaCtrl.text.isEmpty ? '2. Clique para Senha' : ('*' * senhaCtrl.text.length)))),
+                        SizedBox(height: 14),
+                        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(46)), onPressed: carregando ? null : entrarOuCadastrar, child: Text(carregando ? 'Conectando...' : (modoCadastro ? 'Cadastrar' : 'ENTRAR AGORA'))),
+                        TextButton(onPressed: () => setState(() => modoCadastro = !modoCadastro), child: Text(modoCadastro ? 'Ja tenho conta' : 'Criar Conta (5 Dias Gratis)', style: TextStyle(color: Colors.amber))),
+                      ]),
+                    ),
+                  ]),
+                )
+              : Container(
+                  constraints: BoxConstraints(maxWidth: 420),
+                  padding: EdgeInsets.all(24),
+                  decoration: BoxDecoration(color: Color(0xFF141821), borderRadius: BorderRadius.circular(16)),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(aguardandoConfirmacaoEmail ? 'Confirme seu E-mail' : 'SineGo', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 16),
+                    if (!aguardandoConfirmacaoEmail) ...[
+                      TextField(controller: emailCtrl, decoration: InputDecoration(labelText: 'E-mail')),
+                      TextField(controller: senhaCtrl, obscureText: true, decoration: InputDecoration(labelText: 'Senha (6+ digitos)')),
+                      SizedBox(height: 18),
+                      ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(48)), onPressed: carregando ? null : entrarOuCadastrar, child: Text(modoCadastro ? 'Cadastrar e Receber E-mail' : 'Entrar')),
+                      TextButton(onPressed: () => setState(() => modoCadastro = !modoCadastro), child: Text(modoCadastro ? 'Ja tenho conta' : 'Criar Conta (5 Dias Gratis)', style: TextStyle(color: Colors.amber))),
+                    ] else ...[
+                      ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green), onPressed: carregando ? null : verificarLinkEmail, child: Text('Ja confirmei meu e-mail • Entrar')),
+                    ],
+                  ]),
+                ),
         ),
       ),
     );
   }
-
-  Widget layoutSmartTV() {
-    return Container(
-      constraints: BoxConstraints(maxWidth: 880),
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Color(0xFF141821), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Lado Esquerdo: Teclado Virtual Controle Remoto (Nunca Trava)
-        Expanded(
-          flex: 5,
-          child: Column(children: [
-            Text('Use as setas e OK do controle remoto', style: TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 10, crossAxisSpacing: 4, mainAxisSpacing: 4, childAspectRatio: 1.1),
-              itemCount: teclasTV.length,
-              itemBuilder: (c, i) => ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF1E2433), padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
-                onPressed: () => digitarTeclaTV(teclasTV[i]),
-                child: Text(teclasTV[i], style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
-              ),
-            ),
-            SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF1E2433)), onPressed: () => digitarTeclaTV('@gmail.com'), child: Text('@gmail.com', style: TextStyle(fontSize: 11)))),
-              SizedBox(width: 4),
-              Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Color(0xFF1E2433)), onPressed: () => digitarTeclaTV('@hotmail.com'), child: Text('@hotmail.com', style: TextStyle(fontSize: 11)))),
-              SizedBox(width: 4),
-              ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade900), onPressed: apagarTeclaTV, icon: Icon(Icons.backspace, size: 16), label: Text('Apagar', style: TextStyle(fontSize: 11))),
-            ]),
-          ]),
-        ),
-        SizedBox(width: 24),
-        // Lado Direito: Campos E-mail, Senha e Entrar
-        Expanded(
-          flex: 4,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Image.asset('assets/logo.png', height: 48, errorBuilder: (c, e, s) => Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 48)),
-            SizedBox(height: 8),
-            Text(modoCadastro ? 'Criar Conta SineGo' : 'Entrar na Smart TV', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 14),
-            InkWell(
-              onTap: () => setState(() => campoAtivoTV = 0),
-              child: Container(
-                padding: EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Color(0xFF0E1117), borderRadius: BorderRadius.circular(8), border: Border.all(color: campoAtivoTV == 0 ? Color(0xFFE50914) : Colors.white24, width: 2)),
-                child: Text(emailCtrl.text.isEmpty ? '1. Clique aqui para digitar E-mail' : emailCtrl.text, style: TextStyle(color: emailCtrl.text.isEmpty ? Colors.white54 : Colors.white, fontSize: 14)),
-              ),
-            ),
-            SizedBox(height: 10),
-            InkWell(
-              onTap: () => setState(() => campoAtivoTV = 1),
-              child: Container(
-                padding: EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Color(0xFF0E1117), borderRadius: BorderRadius.circular(8), border: Border.all(color: campoAtivoTV == 1 ? Color(0xFFE50914) : Colors.white24, width: 2)),
-                child: Text(senhaCtrl.text.isEmpty ? '2. Clique aqui para digitar Senha' : ('*' * senhaCtrl.text.length), style: TextStyle(color: senhaCtrl.text.isEmpty ? Colors.white54 : Colors.white, fontSize: 14)),
-              ),
-            ),
-            SizedBox(height: 14),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Color(0xFFE50914), minimumSize: Size.fromHeight(46)),
-              onPressed: carregando ? null : entrarOuCadastrar,
-              child: Text(carregando ? 'Conectando...' : (modoCadastro ? 'Cadastrar e Confirmar E-mail' : 'ENTRAR AGORA'), style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-            TextButton(
-              onPressed: () => setState(() => modoCadastro = !modoCadastro),
-              child: Text(modoCadastro ? 'Ja tenho conta • Entrar' : 'Criar Conta (5 Dias Gratis)', style: TextStyle(color: Colors.amber, fontSize: 12)),
-            ),
-          ]),
+}

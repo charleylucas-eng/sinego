@@ -92,7 +92,6 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
   }
 
   void clicarNoPontoMouse() {
-    // Dispara sequencia completa de toque/clique (Pointer + Mouse + Click) para abrir paises no Globo 3D e canais na lateral direita
     ctrl.runJavaScript("""
       (function() {
         var el = document.elementFromPoint($mouseX, $mouseY);
@@ -134,14 +133,11 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
     return PopScope(
       canPop: !modoMouseTV,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && modoMouseTV) {
-          ativarOuSairMouse(false);
-        }
+        if (!didPop && modoMouseTV) ativarOuSairMouse(false);
       },
       child: Column(
         children: [
           if (widget.urlInicial.isEmpty)
-            // Bloqueia o foco da barra superior quando o Mouse Virtual esta ativo para nao mexer junto!
             ExcludeFocus(
               excluding: modoMouseTV,
               child: Container(
@@ -192,18 +188,12 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
                 if (event is KeyDownEvent || event is KeyRepeatEvent) {
                   const passo = 26.0;
                   if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                    if (mouseY <= 25) {
-                      rolarListaDireita(-180);
-                    } else {
-                      setState(() => mouseY = (mouseY - passo).clamp(10.0, size.height - 90));
-                    }
+                    if (mouseY <= 25) rolarListaDireita(-180);
+                    else setState(() => mouseY = (mouseY - passo).clamp(10.0, size.height - 90));
                     return KeyEventResult.handled;
                   } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-                    if (mouseY >= size.height - 130) {
-                      rolarListaDireita(180);
-                    } else {
-                      setState(() => mouseY = (mouseY + passo).clamp(10.0, size.height - 90));
-                    }
+                    if (mouseY >= size.height - 130) rolarListaDireita(180);
+                    else setState(() => mouseY = (mouseY + passo).clamp(10.0, size.height - 90));
                     return KeyEventResult.handled;
                   } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
                     setState(() => mouseX = (mouseX - passo).clamp(10.0, size.width - 20));
@@ -223,16 +213,21 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
               },
               child: Stack(
                 children: [
-                  ExcludeFocus(
-                    excluding: modoMouseTV,
-                    child: WebViewWidget(controller: ctrl),
-                  ),
+                  ExcludeFocus(excluding: modoMouseTV, child: WebViewWidget(controller: ctrl)),
                   if (carregando) Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
                   if (modoMouseTV) ...[
-                    // Seta branca/amarela estilo cursor real de computador
                     Positioned(
                       left: mouseX,
                       top: mouseY,
                       child: IgnorePointer(
-                        child: Transform.rotate(
-                          angle: -0.45,
+                        child: Icon(Icons.near_me, color: Colors.amber, size: 32, shadows: [Shadow(color: Colors.black, blurRadius: 8)]),
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      bottom: 14,
+                      child: GestureDetector(
+                        onTap: () => ativarOuSairMouse(false),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber)),

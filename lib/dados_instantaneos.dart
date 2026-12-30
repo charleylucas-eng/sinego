@@ -1,4 +1,47 @@
-```dart
+List<Map<String, dynamic>> obterItensInstantaneos() {
+  final img = 'https://img.youtube' + '.com/vi/';
+
+  return [
+    {
+      'titulo': 'Pluto TV Filmes - Catalogo Completo Gratis',
+      'categoria': 'Filmes',
+      'genero': 'Acao & Crimes',
+      'local': 'Sem Login • Dublado',
+      'idioma': 'Dublado',
+      'sinopse': 'Centenas de filmes de acao, suspense, comedia e drama sob demanda.',
+      'capa_url': '${img}UXqq0ZvbOnk/hqdefault.jpg',
+      'stream_url': 'PORTAL:https://pluto' + '.tv/br/on-demand',
+    },
+    {
+      'titulo': 'Runtime Brasil - Cinema & Series HD',
+      'categoria': 'Filmes',
+      'genero': 'Ficcao & Fantasia',
+      'local': 'Sem Login • Dublado',
+      'idioma': 'Dublado',
+      'sinopse': 'Filmes de ficcao, terror, romance e series completas dubladas.',
+      'capa_url': '${img}R6MlUcmOul8/hqdefault.jpg',
+      'stream_url': 'PORTAL:https://www.runtime' + '.tv',
+    },
+    {
+      'titulo': 'Record News / Goias Ao Vivo',
+      'categoria': 'TV Aberta',
+      'genero': 'TV Aberta',
+      'local': 'Goiania Goias Brasil',
+      'idioma': 'Dublado',
+      'sinopse': 'Jornalismo e programacao ao vivo 24 horas.',
+      'capa_url': '${img}4xDzrJKXOOY/hqdefault.jpg',
+      'stream_url': 'https://ads.ottera' + '.tv/playlist.m3u8?network_id=2116',
+    },
+    {
+      'titulo': 'Canal Gov Brasil Ao Vivo',
+      'categoria': 'TV Aberta',
+      'genero': 'TV Aberta',
+      'local': 'Brasilia Goias Nacional',
+      'idioma': 'Dublado',
+      'sinopse': 'Transmissao oficial ao vivo.',
+      'capa_url': '${img}jfKfPfyJRdk/hqdefault.jpg',
+      'stream_url': 'https://canalgov-stream.ebc' + '.com.br/index.m3u8',
+    },
     {
       'titulo': 'Radio Melodia Gospel 97.5 FM Ao Vivo',
       'categoria': 'Musicas 24h',
@@ -39,3 +82,5 @@
       'capa_url': '${img}4xDzrJKXOOY/hqdefault.jpg',
       'stream_url': 'https://streaming.livespanel' + '.com:20000/live',
     },
+  ];
+}

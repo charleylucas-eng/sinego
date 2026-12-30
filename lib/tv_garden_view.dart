@@ -12,13 +12,13 @@ class TvGardenWidget extends StatefulWidget {
 
 class _TvGardenWidgetState extends State<TvGardenWidget> {
   late final WebViewController ctrl;
+  final FocusNode mouseFocusNode = FocusNode();
   bool carregando = true;
   int portalAtual = 0;
 
-  // Posicao do Mouse Virtual na Smart TV
   bool modoMouseTV = false;
-  double mouseX = 450;
-  double mouseY = 260;
+  double mouseX = 500;
+  double mouseY = 300;
 
   final List<Map<String, String>> portais = [
     {'nome': 'Globo 3D Mundo', 'url': 'https://tvgarden' + '.world/'},
@@ -46,7 +46,6 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
             if (mounted) setState(() => carregando = true);
           },
           onPageFinished: (_) {
-            // Desmuta som e pre-seleciona automaticamente a lista lateral de canais para controle remoto
             ctrl.runJavaScript("""
               setInterval(() => {
                 document.querySelectorAll('video, audio').forEach(v => {
@@ -54,15 +53,6 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
                   v.volume = 1.0;
                 });
               }, 1000);
-              setTimeout(() => {
-                let itens = document.querySelectorAll('a, button, li');
-                itens.forEach(el => {
-                  el.setAttribute('tabindex', '0');
-                  el.style.outlineColor = '#E50914';
-                });
-                let lista = document.querySelector('aside a, aside button, [class*="channel"] a, [class*="list"] button');
-                if (lista) lista.focus();
-              }, 1800);
             """);
             if (mounted) setState(() => carregando = false);
           },
@@ -78,6 +68,21 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
       ..loadRequest(Uri.parse(inicio));
   }
 
+  @override
+  void dispose() {
+    mouseFocusNode.dispose();
+    super.dispose();
+  }
+
+  void ativarOuSairMouse(bool ativar) {
+    setState(() => modoMouseTV = ativar);
+    if (ativar) {
+      Future.delayed(Duration(milliseconds: 80), () {
+        if (mounted) mouseFocusNode.requestFocus();
+      });
+    }
+  }
+
   void trocarPortal(int idx) {
     setState(() {
       portalAtual = idx;
@@ -87,107 +92,147 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
   }
 
   void clicarNoPontoMouse() {
+    // Dispara sequencia completa de toque/clique (Pointer + Mouse + Click) para abrir paises no Globo 3D e canais na lateral direita
     ctrl.runJavaScript("""
-      var el = document.elementFromPoint($mouseX, $mouseY);
-      if (el) {
-        el.focus();
-        el.click();
-        el.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, clientX: $mouseX, clientY: $mouseY}));
-        el.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, clientX: $mouseX, clientY: $mouseY}));
-      }
+      (function() {
+        var el = document.elementFromPoint($mouseX, $mouseY);
+        if (!el) return;
+        var opts = {bubbles: true, cancelable: true, view: window, clientX: $mouseX, clientY: $mouseY, button: 0, buttons: 1};
+        el.dispatchEvent(new PointerEvent('pointerdown', opts));
+        el.dispatchEvent(new MouseEvent('mousedown', opts));
+        el.dispatchEvent(new PointerEvent('pointerup', opts));
+        el.dispatchEvent(new MouseEvent('mouseup', opts));
+        el.dispatchEvent(new MouseEvent('click', opts));
+        if (el.click) el.click();
+        var parentBtn = el.closest('button, a, li, [role="button"]');
+        if (parentBtn && parentBtn !== el) parentBtn.click();
+      })();
+    """);
+  }
+
+  void rolarListaDireita(double deltaY) {
+    ctrl.runJavaScript("""
+      (function() {
+        var el = document.elementFromPoint($mouseX, $mouseY);
+        while (el && el !== document.body) {
+          if (el.scrollHeight > el.clientHeight) {
+            el.scrollBy({top: $deltaY, behavior: 'smooth'});
+            return;
+          }
+          el = el.parentElement;
+        }
+        window.scrollBy({top: $deltaY, behavior: 'smooth'});
+      })();
     """);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isTV = MediaQuery.of(context).size.width > 700;
+    final size = MediaQuery.of(context).size;
+    final isTV = size.width > 700;
 
-    return Focus(
-      autofocus: modoMouseTV,
-      onKeyEvent: (node, event) {
-        if (!modoMouseTV || event is! KeyDownEvent) return KeyEventResult.ignored;
-        const passo = 32.0;
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-          setState(() => mouseY = (mouseY - passo).clamp(10.0, 900.0));
-          return KeyEventResult.handled;
-        } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-          setState(() => mouseY = (mouseY + passo).clamp(10.0, 900.0));
-          return KeyEventResult.handled;
-        } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          setState(() => mouseX = (mouseX - passo).clamp(10.0, 1600.0));
-          return KeyEventResult.handled;
-        } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          setState(() => mouseX = (mouseX + passo).clamp(10.0, 1600.0));
-          return KeyEventResult.handled;
-        } else if (event.logicalKey == LogicalKeyboardKey.select || event.logicalKey == LogicalKeyboardKey.enter) {
-          clicarNoPontoMouse();
-          return KeyEventResult.handled;
-        } else if (event.logicalKey == LogicalKeyboardKey.escape || event.logicalKey == LogicalKeyboardKey.goBack) {
-          setState(() => modoMouseTV = false);
-          return KeyEventResult.handled;
+    return PopScope(
+      canPop: !modoMouseTV,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && modoMouseTV) {
+          ativarOuSairMouse(false);
         }
-        return KeyEventResult.ignored;
       },
       child: Column(
         children: [
           if (widget.urlInicial.isEmpty)
-            Container(
-              height: 48,
-              color: Color(0xFF0E1117),
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                itemCount: portais.length + (isTV ? 1 : 0),
-                itemBuilder: (c, i) {
-                  if (isTV && i == 0) {
+            // Bloqueia o foco da barra superior quando o Mouse Virtual esta ativo para nao mexer junto!
+            ExcludeFocus(
+              excluding: modoMouseTV,
+              child: Container(
+                height: 48,
+                color: Color(0xFF0E1117),
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  itemCount: portais.length + (isTV ? 1 : 0),
+                  itemBuilder: (c, i) {
+                    if (isTV && i == 0) {
+                      return Padding(
+                        padding: EdgeInsets.only(right: 8),
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: modoMouseTV ? Colors.amber : Color(0xFF262D3D),
+                            foregroundColor: modoMouseTV ? Colors.black : Colors.white,
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () => ativarOuSairMouse(!modoMouseTV),
+                          icon: Icon(Icons.mouse, size: 16),
+                          label: Text(modoMouseTV ? 'Mouse Ativo' : 'Ativar Seta Mouse', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                      );
+                    }
+                    final idx = isTV ? i - 1 : i;
                     return Padding(
                       padding: EdgeInsets.only(right: 8),
-                      child: ElevatedButton.icon(
+                      child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: modoMouseTV ? Colors.amber : Color(0xFF262D3D),
-                          foregroundColor: modoMouseTV ? Colors.black : Colors.white,
-                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          backgroundColor: portalAtual == idx ? Color(0xFFE50914) : Color(0xFF1E2433),
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(horizontal: 14),
                         ),
-                        onPressed: () => setState(() => modoMouseTV = !modoMouseTV),
-                        icon: Icon(Icons.mouse, size: 16),
-                        label: Text(modoMouseTV ? 'Sair do Mouse (Voltar)' : 'Ativar Seta Mouse', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () => trocarPortal(idx),
+                        child: Text(portais[idx]['nome']!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     );
-                  }
-                  final idx = isTV ? i - 1 : i;
-                  return Padding(
-                    padding: EdgeInsets.only(right: 8),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: portalAtual == idx ? Color(0xFFE50914) : Color(0xFF1E2433),
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      onPressed: () => trocarPortal(idx),
-                      child: Text(portais[idx]['nome']!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                  );
-                },
+                  },
+                ),
               ),
             ),
           Expanded(
-            child: Stack(
-              children: [
-                WebViewWidget(controller: ctrl),
-                if (carregando) Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
-                if (modoMouseTV)
-                  Positioned(
-                    left: mouseX,
-                    top: mouseY,
-                    child: IgnorePointer(
-                      child: Icon(Icons.navigation, color: Colors.amber, size: 32, shadows: [Shadow(color: Colors.black, blurRadius: 8)]),
-                    ),
+            child: Focus(
+              focusNode: mouseFocusNode,
+              onKeyEvent: (node, event) {
+                if (!modoMouseTV) return KeyEventResult.ignored;
+                if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                  const passo = 26.0;
+                  if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                    if (mouseY <= 25) {
+                      rolarListaDireita(-180);
+                    } else {
+                      setState(() => mouseY = (mouseY - passo).clamp(10.0, size.height - 90));
+                    }
+                    return KeyEventResult.handled;
+                  } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                    if (mouseY >= size.height - 130) {
+                      rolarListaDireita(180);
+                    } else {
+                      setState(() => mouseY = (mouseY + passo).clamp(10.0, size.height - 90));
+                    }
+                    return KeyEventResult.handled;
+                  } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+                    setState(() => mouseX = (mouseX - passo).clamp(10.0, size.width - 20));
+                    return KeyEventResult.handled;
+                  } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+                    setState(() => mouseX = (mouseX + passo).clamp(10.0, size.width - 20));
+                    return KeyEventResult.handled;
+                  } else if (event.logicalKey == LogicalKeyboardKey.select || event.logicalKey == LogicalKeyboardKey.enter) {
+                    if (event is KeyDownEvent) clicarNoPontoMouse();
+                    return KeyEventResult.handled;
+                  } else if (event.logicalKey == LogicalKeyboardKey.escape || event.logicalKey == LogicalKeyboardKey.goBack) {
+                    ativarOuSairMouse(false);
+                    return KeyEventResult.handled;
+                  }
+                }
+                return KeyEventResult.handled;
+              },
+              child: Stack(
+                children: [
+                  ExcludeFocus(
+                    excluding: modoMouseTV,
+                    child: WebViewWidget(controller: ctrl),
                   ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+                  if (carregando) Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
+                  if (modoMouseTV) ...[
+                    // Seta branca/amarela estilo cursor real de computador
+                    Positioned(
+                      left: mouseX,
+                      top: mouseY,
+                      child: IgnorePointer(
+                        child: Transform.rotate(
+                          angle: -0.45,

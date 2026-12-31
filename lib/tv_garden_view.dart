@@ -25,6 +25,7 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
     {'nome': 'Portugal TVs', 'url': 'https://tvgarden' + '.world/pt'},
     {'nome': 'Coreia do Sul', 'url': 'https://tvgarden' + '.world/kr'},
     {'nome': 'Japao TVs', 'url': 'https://tvgarden' + '.world/jp'},
+    {'nome': 'FIFA+ Esportes', 'url': 'https://plus.fifa' + '.com'},
     {'nome': 'Runtime Filmes', 'url': 'https://www.runtime' + '.tv'},
     {'nome': 'NetMovies Gratis', 'url': 'https://www.netmovies' + '.com.br'},
   ];
@@ -43,7 +44,7 @@ class _TvGardenWidgetState extends State<TvGardenWidget> {
           ctrl.runJavaScript("setInterval(() => document.querySelectorAll('video,audio').forEach(v => { v.muted=false; v.volume=1; }), 1000);");
           if (mounted) setState(() => carregando = false);
         },
-        onNavigationRequest: (r) => r.url.contains('tvgarden') || r.url.contains('runtime') || r.url.contains('netmovies') || r.url.contains('pluto') || r.url.contains('viki') ? NavigationDecision.navigate : NavigationDecision.prevent,
+        onNavigationRequest: (r) => r.url.contains('tvgarden') || r.url.contains('runtime') || r.url.contains('netmovies') || r.url.contains('pluto') || r.url.contains('viki') || r.url.contains('fifa') || r.url.contains('redbull') ? NavigationDecision.navigate : NavigationDecision.prevent,
       ))
       ..loadRequest(Uri.parse(inicio));
   }

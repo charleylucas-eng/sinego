@@ -91,6 +91,7 @@ class _GradeCatalogoWidgetState extends State<GradeCatalogoWidget> {
         if (widget.filtroCat == 'Todos' && widget.textoBusca.isEmpty && widget.filtroIdioma == 'Todos') {
           return ListView(padding: EdgeInsets.only(bottom: 24), children: [
             if (!widget.isWatch && todos.isNotEmpty) bannerHero(todos[0]),
+            secao('Esportes Ao Vivo (Futebol, Estadual & Mundial)', todos.where((m) => m['categoria'] == 'Esportes').toList()),
             secao('Acao, Crimes & Aventuras', todos.where((m) => m['genero'] == 'Acao & Crimes').toList()),
             secao('Series Coreanas & Doramas em Alta', todos.where((m) => m['genero'] == 'Series Coreanas').toList()),
             secao('Romance & Dramas Mais Assistidos', todos.where((m) => m['genero'] == 'Romance & Drama').toList()),

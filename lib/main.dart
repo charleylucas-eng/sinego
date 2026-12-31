@@ -79,6 +79,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
 
   final menus = [
     {'titulo': 'Inicio', 'filtro': 'Todos'},
+    {'titulo': 'Esportes', 'filtro': 'Esportes'},
     {'titulo': 'Filmes', 'filtro': 'Filmes'},
     {'titulo': 'Series', 'filtro': 'Series'},
     {'titulo': 'TV Aberta', 'filtro': 'TV Aberta'},
@@ -188,7 +189,7 @@ class _VitrinePrincipalScreenState extends State<VitrinePrincipalScreen> {
                   child: TextField(
                     controller: buscaCtrl,
                     onChanged: (v) => setState(() => textoBusca = v.toLowerCase()),
-                    decoration: InputDecoration(hintText: 'Buscar filme, serie, dorama ou canal...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
+                    decoration: InputDecoration(hintText: 'Buscar jogo, filme, serie ou canal...', hintStyle: TextStyle(fontSize: 12), prefixIcon: Icon(Icons.search, size: 18), contentPadding: EdgeInsets.zero, filled: true, fillColor: Color(0xFF161A23), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)),
                   ),
                 ),
               ),

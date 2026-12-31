@@ -284,3 +284,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: const Color(0xFF0B0D14),
+        elevation: 0,
+        title: const Row(
+          children: [
+            Icon(Icons.play_circle_fill, color: Color(0xFFE50914), size: 28),
+            SizedBox(width: 8),

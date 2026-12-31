@@ -63,7 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
     'TV Aberta',
   ];
 
-  // Lista atualizada com sinais diretos de esportes (sem plus.fifa.com e sem links de filmes)
   final List<CanalItem> catalogo = [
     CanalItem(
       titulo: 'SportyNet Brasil — Futebol ao Vivo',
@@ -280,3 +279,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  Widget build(BuildContext context) {
+    final lista = itensFiltrados;
+
+    return Scaffold(
+      appBar: AppBar(

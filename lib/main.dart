@@ -114,8 +114,7 @@ class _SineGoHomeState extends State<SineGoHome> {
     if (tocando != null && ctrl != null) {
       return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: fechar), title: Text(tocando!['t']!, style: const TextStyle(fontSize: 15, color: Colors.white)), actions: [IconButton(icon: const Icon(Icons.volume_up, color: Colors.greenAccent), onPressed: () => som(ctrl!))]), body: Stack(children: [WebViewWidget(controller: ctrl!), if (loading) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))]));
     }
-    final top = itens.first;
-    final cat = abas[aba];
+    final top = itens.first, cat = abas[aba];
     final filt = cat == 'Início' ? itens : itens.where((e) => e['c'] == cat).toList();
     return Scaffold(
       backgroundColor: const Color(0xFF08090E),

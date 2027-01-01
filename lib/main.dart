@@ -1,203 +1,156 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'tela_admin.dart';
-import 'tela_pix.dart';
-import 'tela_dashboard.dart';
-import 'tv_garden_view.dart';
-import 'grade_catalogo.dart';
-import 'dados_instantaneos.dart';
-import 'catalogo_inicial.dart';
-import 'busca_catalogo.dart';
-import 'detalhes_item.dart';
+import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await Firebase.initializeApp();
-  } catch (_) {}
-  runApp(const SineGoApp());
+void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: LoginScreen()));
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class SineGoApp extends StatelessWidget {
-  const SineGoApp({super.key});
+class _LoginScreenState extends State<LoginScreen> {
+  final emailCtrl = TextEditingController();
+  final senhaCtrl = TextEditingController();
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SineGo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0A0C12),
-        primaryColor: const Color(0xFFE50914),
-      ),
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFFE50914))));
-          }
-          if (snapshot.hasData) {
-            return const TelaPrincipal();
-          }
-          return const LoginCodigoScreen();
-        },
-      ),
-    );
-  }
-}
-
-class TelaPrincipal extends StatefulWidget {
-  const TelaPrincipal({super.key});
-
-  @override
-  State<TelaPrincipal> createState() => _TelaPrincipalState();
-}
-
-class _TelaPrincipalState extends State<TelaPrincipal> {
-  String categoria = 'Início';
-  String busca = '';
-  bool isAdmin = false;
-  bool bloqueado = false;
-  List<Map<String, dynamic>> itens = [];
-  bool carregando = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _inicializar();
-  }
-
-  Future<void> _inicializar() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      if (user.email == 'charley_lucas@hotmail.com') isAdmin = true;
-      try {
-        final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-        if (doc.exists) {
-          final data = doc.data()!;
-          if (data['role'] == 'admin') isAdmin = true;
-          final expira = data['expira_em'] as Timestamp?;
-          if (!isAdmin && expira != null && expira.toDate().isBefore(DateTime.now())) {
-            bloqueado = true;
-          }
-        }
-      } catch (_) {}
+  void entrar({bool testeGratis = false}) {
+    if (!testeGratis && (emailCtrl.text.isEmpty || senhaCtrl.text.isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preencha e-mail e senha ou clique em Teste Grátis.')));
+      return;
     }
-
-    final instantaneos = obterItensInstantaneos();
-    setState(() {
-      itens = instantaneos;
-      carregando = false;
-    });
-
-    try {
-      await carregarCatalogoCompletoInicial();
-      final snap = await FirebaseFirestore.instance.collection('catalogo').get();
-      if (snap.docs.isNotEmpty) {
-        final remotos = snap.docs.map((d) => d.data()).toList();
-        if (mounted) {
-          setState(() => itens = [...instantaneos, ...remotos]);
-        }
-      }
-    } catch (_) {}
-  }
-
-  void _abrirBuscaOnline() async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
-    );
-    final extras = await buscarAcervoCompletoOnline();
-    if (mounted) {
-      Navigator.pop(context);
-      setState(() => itens = [...itens, ...extras]);
-    }
+    final isAdm = emailCtrl.text.trim().toLowerCase() == 'charley_lucas@hotmail.com';
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SineGoHome(isAdmin: isAdm)));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (bloqueado && !isAdmin) {
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.lock_outline, size: 64, color: Color(0xFFE50914)),
-                const SizedBox(height: 16),
-                const Text('Seu período de teste terminou', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                const Text('Renove sua assinatura via Pix para continuar assistindo.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaPix())),
-                  child: const Text('ASSINAR VIA PIX', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0C12),
-        title: Row(
-          children: [
-            Image.asset('assets/logo.png', height: 28, errorBuilder: (_, __, ___) => const Icon(Icons.play_circle_fill, color: Color(0xFFE50914))),
-            const SizedBox(width: 8),
-            const Text('SineGo', style: TextStyle(fontWeight: FontWeight.bold)),
-          ],
+      backgroundColor: const Color(0xFF08090E),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(children: [
+              const Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 64),
+              const SizedBox(height: 10),
+              const Text('SineGo', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
+              const Text('Filmes, Séries, TV Mundo e Esportes ao Vivo', style: TextStyle(color: Colors.white60, fontSize: 13)),
+              const SizedBox(height: 28),
+              TextField(controller: emailCtrl, style: const TextStyle(color: Colors.white), decoration: InputDecoration(labelText: 'E-mail', filled: true, fillColor: const Color(0xFF141622), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)))),
+              const SizedBox(height: 12),
+              TextField(controller: senhaCtrl, obscureText: true, style: const TextStyle(color: Colors.white), decoration: InputDecoration(labelText: 'Senha', filled: true, fillColor: const Color(0xFF141622), border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)))),
+              const SizedBox(height: 18),
+              SizedBox(width: double.infinity, height: 48, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () => entrar(), child: const Text('ENTRAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
+              const SizedBox(height: 10),
+              SizedBox(width: double.infinity, height: 46, child: OutlinedButton(style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.greenAccent)), onPressed: () => entrar(testeGratis: true), child: const Text('TESTAR 5 DIAS GRÁTIS', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)))),
+            ]),
+          ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.public, color: Colors.cyanAccent),
-            tooltip: 'TV Mundo',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TvGardenView())),
-          ),
-          IconButton(
-            icon: const Icon(Icons.cloud_download, color: Colors.amber),
-            tooltip: 'Carregar Catálogo Online',
-            onPressed: _abrirBuscaOnline,
-          ),
-          IconButton(
-            icon: const Icon(Icons.pix, color: Colors.greenAccent),
-            tooltip: 'Assinatura Pix',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaPix())),
-          ),
-          if (isAdmin)
-            IconButton(
-              icon: const Icon(Icons.admin_panel_settings, color: Colors.amber),
-              tooltip: 'Painel ADM',
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TelaDashboard())),
-            ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white70),
-            onPressed: () => FirebaseAuth.instance.signOut(),
-          ),
-        ],
       ),
-      body: carregando
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))
-          : GradeCatalogoWidget(
-              itens: itens,
-              categoriaSelecionada: categoria,
-              termoBusca: busca,
-              onCategoriaChanged: (c) => setState(() => categoria = c),
-              onBuscaChanged: (b) => setState(() => busca = b),
-              onItemTap: (item) => showModalBottomSheet(
-                context: context,
-                backgroundColor: Colors.transparent,
-                isScrollControlled: true,
-                builder: (_) => DetalhesItemModal(item: item, isAdmin: isAdmin),
-              ),
-            ),
     );
   }
 }
+
+class SineGoHome extends StatefulWidget {
+  final bool isAdmin;
+  const SineGoHome({super.key, this.isAdmin = false});
+  @override
+  State<SineGoHome> createState() => _SineGoHomeState();
+}
+
+class _SineGoHomeState extends State<SineGoHome> {
+  int aba = 0;
+  String busca = '';
+  Map<String, String>? tocando;
+  WebViewController? ctrl;
+  bool carregando = false;
+
+  final abas = ['Início', 'Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'];
+
+  final List<Map<String, String>> itens = [
+    // Esportes ao Vivo
+    {'t': 'SportyNet Brasil 24H', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'u': 'https://pluto.tv'},
+    {'t': 'Pluto TV Esportes', 'c': 'Esportes', 'b': '24H ESPORTE', 'n': '9.8', 'u': 'https://pluto.tv'},
+    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'MUNDIAL', 'n': '9.8', 'u': 'https://pluto.tv'},
+    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'ESTADUAL GO', 'n': '9.7', 'u': 'https://tbcflix.com.br'},
+    {'t': 'Super FGF TV Goiás', 'c': 'Esportes', 'b': 'REGIONAL', 'n': '9.6', 'u': 'https://youtube.com'},
+    {'t': 'CazéTV ao Vivo', 'c': 'Esportes', 'b': 'NACIONAL', 'n': '10.0', 'u': 'https://youtube.com'},
+    {'t': 'Canal GOAT ao Vivo', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.7', 'u': 'https://canalgoat.com.br'},
+    {'t': 'Grade Esportes & Lutas', 'c': 'Esportes', 'b': 'UFC • NFL', 'n': '9.6', 'u': 'https://pluto.tv'},
+    // Filmes
+    {'t': 'Pluto TV Cine Sucessos', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.6', 'u': 'https://pluto.tv'},
+    {'t': 'Pluto TV Filmes Ação', 'c': 'Filmes', 'b': '24H AÇÃO', 'n': '9.5', 'u': 'https://pluto.tv'},
+    {'t': 'Pluto TV Cine Terror', 'c': 'Filmes', 'b': 'TERROR', 'n': '9.3', 'u': 'https://pluto.tv'},
+    {'t': 'NetMovies Catálogo', 'c': 'Filmes', 'b': 'CATÁLOGO', 'n': '9.4', 'u': 'https://netmovies.com.br'},
+    // Séries
+    {'t': 'Pluto TV Séries Policiais', 'c': 'Séries', 'b': 'MARATONA', 'n': '9.7', 'u': 'https://pluto.tv'},
+    {'t': 'Pluto TV Séries Drama', 'c': 'Séries', 'b': 'DUBLADO', 'n': '9.5', 'u': 'https://pluto.tv'},
+    {'t': 'Pluto TV Ficção Sci-Fi', 'c': 'Séries', 'b': '24H', 'n': '9.4', 'u': 'https://pluto.tv'},
+    // TV Aberta
+    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'u': 'https://sbt.com.br'},
+    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.1', 'u': 'https://uol.com.br'},
+    {'t': 'Record / R7 ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.0', 'u': 'https://r7.com'},
+    // TV Mundo (TV Garden)
+    {'t': 'TV Garden — Globo 3D Mundo', 'c': 'TV Mundo', 'b': 'MUNDO 3D', 'n': '9.9', 'u': 'https://tv.garden'},
+    {'t': 'TV Garden — Brasil ao Vivo', 'c': 'TV Mundo', 'b': 'BRASIL', 'n': '9.8', 'u': 'https://tv.garden'},
+    {'t': 'TV Garden — Estados Unidos', 'c': 'TV Mundo', 'b': 'EUA', 'n': '9.6', 'u': 'https://tv.garden'},
+    {'t': 'TV Garden — Portugal & Europa', 'c': 'TV Mundo', 'b': 'EUROPA', 'n': '9.5', 'u': 'https://tv.garden'},
+  ];
+
+  void ativarSom(WebViewController c) {
+    c.runJavaScript("document.querySelectorAll('video,audio').forEach(v=>{v.muted=false;v.volume=1.0;});");
+  }
+
+  void abrir(Map<String, String> item) {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    late final WebViewController c;
+    c = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36')
+      ..setBackgroundColor(Colors.black)
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
+        ativarSom(c);
+        if (mounted) setState(() => carregando = false);
+      }))
+      ..loadRequest(Uri.parse(item['u']!));
+    setState(() { tocando = item; ctrl = c; carregando = true; });
+  }
+
+  void fechar() {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    setState(() { tocando = null; ctrl = null; });
+  }
+
+  void abrirPix() {
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF141622),
+      title: const Text('Assinatura Mensal SineGo (Pix)', style: TextStyle(color: Colors.white)),
+      content: const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('• Plano Essencial: R\$ 19,90/mês (1 Tela)', style: TextStyle(color: Colors.white70)),
+        Text('• Plano Completo VIP: R\$ 29,90/mês (3 Telas + Esportes)', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold)),
+        SizedBox(height: 12),
+        Text('Chave Pix (E-mail): charley_lucas@hotmail.com', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+      ]),
+      actions: [
+        TextButton(onPressed: () { Clipboard.setData(const ClipboardData(text: 'charley_lucas@hotmail.com')); Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chave Pix copiada!'))); }, child: const Text('Copiar Chave Pix', style: TextStyle(color: Colors.greenAccent))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fechar')),
+      ],
+    ));
+  }
+
+  void adm() {
+    final t = TextEditingController(), u = TextEditingController();
+    String cat = 'Esportes';
+    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) => AlertDialog(
+      backgroundColor: const Color(0xFF141622),
+      title: const Text('ADM — Adicionar Conteúdo', style: TextStyle(color: Colors.white)),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')),
+        Wrap(spacing: 4, children: ['Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'].map((op) => ChoiceChip(label: Text(op, style: const TextStyle(fontSize: 11)), selected: cat == op, selectedColor: const Color(0xFFE50914), onSelected: (_) => setDlg(() => cat = op))).toList()),
+        TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link (https://...)')),
+      ]),
+      actions: [

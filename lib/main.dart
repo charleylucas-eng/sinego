@@ -16,7 +16,7 @@ class SineGoApp extends StatelessWidget {
       title: 'SineGo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF090A0F),
+        scaffoldBackgroundColor: const Color(0xFF08090E),
         primaryColor: const Color(0xFFE50914),
       ),
       home: const HomeScreen(),
@@ -32,97 +32,113 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int abaAtual = 0;
-  String textoBusca = '';
-  Map<String, String>? canalTocando;
-  WebViewController? webController;
-  bool carregandoVideo = false;
+  int aba = 0;
+  String busca = '';
+  Map<String, String>? tocando;
+  WebViewController? webCtrl;
+  bool loading = false;
 
   final List<String> abas = ['Início', 'Esportes', 'TV Aberta', 'Filmes', 'Séries'];
 
-  final List<Map<String, String>> catalogo = [
+  final List<Map<String, String>> itens = [
     {
-      'titulo': 'SportyNet Brasil — Futebol ao Vivo',
-      'categoria': 'Esportes',
-      'badge': 'AO VIVO • 24H',
-      'nota': '9.9',
-      'descricao': 'Futebol ao vivo 24h: Séries B e C, Bundesliga, Serie A Italiana e Copa do Nordeste.',
-      'url': 'https://pluto.tv',
+      't': 'Pluto TV Esportes & Lutas',
+      'c': 'Esportes',
+      'b': 'AO VIVO • HD',
+      'n': '9.8',
+      'd': 'Futebol internacional, MMA, automobilismo e campeonatos 24h.',
+      'u': 'https://pluto.tv',
     },
     {
-      'titulo': 'Pluto TV Esportes & Lutas',
-      'categoria': 'Esportes',
-      'badge': 'AO VIVO • HD',
-      'nota': '9.8',
-      'descricao': 'Transmissões esportivas 24h: futebol internacional, MMA, automobilismo e campeonatos.',
-      'url': 'https://pluto.tv',
+      't': 'SportyNet Brasil',
+      'c': 'Esportes',
+      'b': 'FUTEBOL 24H',
+      'n': '9.9',
+      'd': 'Séries B e C, Bundesliga, Serie A Italiana e Copa do Nordeste.',
+      'u': 'https://pluto.tv',
     },
     {
-      'titulo': 'FIFA+ Futebol Mundial',
-      'categoria': 'Esportes',
-      'badge': 'OFICIAL FIFA',
-      'nota': '9.7',
-      'descricao': 'Torneios oficiais da FIFA, futebol feminino, futsal e partidas históricas 24h.',
-      'url': 'https://pluto.tv',
+      't': 'FIFA+ Futebol Mundial',
+      'c': 'Esportes',
+      'b': 'OFICIAL FIFA',
+      'n': '9.7',
+      'd': 'Torneios oficiais da FIFA, futebol feminino e jogos clássicos.',
+      'u': 'https://pluto.tv',
     },
     {
-      'titulo': 'CazéTV ao Vivo',
-      'categoria': 'Esportes',
-      'badge': 'AO VIVO • GRÁTIS',
-      'nota': '10.0',
-      'descricao': 'Brasileirão, Copa do Brasil, ligas europeias e grandes eventos esportivos ao vivo.',
-      'url': 'https://youtube.com',
+      't': 'CazéTV ao Vivo',
+      'c': 'Esportes',
+      'b': 'AO VIVO • GRÁTIS',
+      'n': '10.0',
+      'd': 'Brasileirão, Copa do Brasil, ligas europeias e eventos ao vivo.',
+      'u': 'https://youtube.com',
     },
     {
-      'titulo': 'Red Bull TV Esportes',
-      'categoria': 'Esportes',
-      'badge': 'AO VIVO • HD',
-      'nota': '9.5',
-      'descricao': 'Automobilismo, surfe mundial, skate, bike e esportes radicais ao vivo.',
-      'url': 'https://redbull.com',
+      't': 'Red Bull TV Esportes',
+      'c': 'Esportes',
+      'b': 'AO VIVO • HD',
+      'n': '9.5',
+      'd': 'Automobilismo, surfe mundial, skate, bike e esportes radicais.',
+      'u': 'https://redbull.com',
     },
     {
-      'titulo': 'Canal GOAT Esportes',
-      'categoria': 'Esportes',
-      'badge': 'JOGOS AO VIVO',
-      'nota': '9.6',
-      'descricao': 'Campeonatos estaduais, Série B e futebol internacional ao vivo.',
-      'url': 'https://youtube.com',
+      't': 'Canal GOAT Esportes',
+      'c': 'Esportes',
+      'b': 'JOGOS AO VIVO',
+      'n': '9.6',
+      'd': 'Campeonatos estaduais, Série B e futebol internacional ao vivo.',
+      'u': 'https://youtube.com',
     },
     {
-      'titulo': 'SBT ao Vivo',
-      'categoria': 'TV Aberta',
-      'badge': 'TV ABERTA',
-      'nota': '9.2',
-      'descricao': 'Programação nacional ao vivo, jornalismo, novelas e entretenimento.',
-      'url': 'https://sbt.com.br',
+      't': 'SBT ao Vivo',
+      'c': 'TV Aberta',
+      'b': 'TV ABERTA',
+      'n': '9.2',
+      'd': 'Programação nacional ao vivo, jornalismo e entretenimento.',
+      'u': 'https://sbt.com.br',
     },
     {
-      'titulo': 'Pluto TV Cine Sucessos',
-      'categoria': 'Filmes',
-      'badge': 'DUBLADO • HD',
-      'nota': '9.4',
-      'descricao': 'Grandes sucessos do cinema 24 horas por dia.',
-      'url': 'https://pluto.tv',
+      't': 'Band ao Vivo',
+      'c': 'TV Aberta',
+      'b': 'TV ABERTA',
+      'n': '9.1',
+      'd': 'Jornalismo, esporte e programação aberta ao vivo.',
+      'u': 'https://uol.com.br',
     },
     {
-      'titulo': 'Pluto TV Séries',
-      'categoria': 'Séries',
-      'badge': 'MARATONA 24H',
-      'nota': '9.5',
-      'descricao': 'Episódios seguidos das melhores séries policiais e de drama.',
-      'url': 'https://pluto.tv',
+      't': 'Pluto TV Cine Sucessos',
+      'c': 'Filmes',
+      'b': 'DUBLADO • HD',
+      'n': '9.4',
+      'd': 'Grandes sucessos do cinema 24 horas por dia.',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'Pluto TV Filmes Ação',
+      'c': 'Filmes',
+      'b': 'DUBLADO • HD',
+      'n': '9.3',
+      'd': 'Filmes de ação, aventura e adrenalina sem parar.',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'Pluto TV Séries',
+      'c': 'Séries',
+      'b': 'MARATONA 24H',
+      'n': '9.5',
+      'd': 'Episódios seguidos das melhores séries policiais e drama.',
+      'u': 'https://pluto.tv',
     },
   ];
 
-  void abrirPlayer(Map<String, String> item) {
+  void play(Map<String, String> item) {
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-    final ctrl = WebViewController()
+    final c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setUserAgent(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
@@ -131,21 +147,21 @@ class _HomeScreenState extends State<HomeScreen> {
       ..setBackgroundColor(Colors.black)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (url) {
-            if (mounted) setState(() => carregandoVideo = false);
+          onPageFinished: (_) {
+            if (mounted) setState(() => loading = false);
           },
         ),
       )
-      ..loadRequest(Uri.parse(item['url'] ?? 'https://pluto.tv'));
+      ..loadRequest(Uri.parse(item['u'] ?? 'https://pluto.tv'));
 
     setState(() {
-      canalTocando = item;
-      webController = ctrl;
-      carregandoVideo = true;
+      tocando = item;
+      webCtrl = c;
+      loading = true;
     });
   }
 
-  void fecharPlayer() {
+  void stop() {
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.landscapeLeft,
@@ -153,27 +169,27 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     setState(() {
-      canalTocando = null;
-      webController = null;
-      carregandoVideo = false;
+      tocando = null;
+      webCtrl = null;
+      loading = false;
     });
   }
 
-  void abrirPainelAdm() {
-    final tituloCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
+  void abrirAdm() {
+    final tCtrl = TextEditingController();
+    final uCtrl = TextEditingController();
     String cat = 'Esportes';
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF141622),
-        title: const Text('ADM — Novo Canal'),
+        title: const Text('Painel ADM — Adicionar'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: tituloCtrl, decoration: const InputDecoration(labelText: 'Nome')),
-            TextField(controller: urlCtrl, decoration: const InputDecoration(labelText: 'URL (https://...)')),
+            TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'Nome')),
+            TextField(controller: uCtrl, decoration: const InputDecoration(labelText: 'Link (https://...)')),
           ],
         ),
         actions: [
@@ -181,15 +197,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
             onPressed: () {
-              if (tituloCtrl.text.isEmpty || urlCtrl.text.isEmpty) return;
+              if (tCtrl.text.isEmpty || uCtrl.text.isEmpty) return;
               setState(() {
-                catalogo.insert(0, {
-                  'titulo': tituloCtrl.text.trim(),
-                  'categoria': cat,
-                  'badge': 'NOVO • AO VIVO',
-                  'nota': '9.9',
-                  'descricao': 'Transmissão ao vivo.',
-                  'url': urlCtrl.text.trim(),
+                itens.insert(0, {
+                  't': tCtrl.text.trim(),
+                  'c': cat,
+                  'b': 'AO VIVO',
+                  'n': '9.9',
+                  'd': 'Transmissão ao vivo.',
+                  'u': uCtrl.text.trim(),
                 });
               });
               Navigator.pop(ctx);
@@ -201,9 +217,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget cardPoster(Map<String, String> item) {
+  Widget poster(Map<String, String> item) {
     return GestureDetector(
-      onTap: () => abrirPlayer(item),
+      onTap: () => play(item),
       child: Container(
         width: 145,
         margin: const EdgeInsets.only(right: 12),
@@ -213,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1E293B), Color(0xFF0F111A)],
+            colors: [Color(0xFF1E293B), Color(0xFF0E1018)],
           ),
           border: Border.all(color: Colors.white12),
         ),
@@ -229,22 +245,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: const Color(0xFFE50914),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(item['badge'] ?? 'HD', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
+                  child: Text(item['b'] ?? 'HD', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
                 ),
-                Text('★ ${item['nota'] ?? '9.5'}', style: const TextStyle(fontSize: 11, color: Color(0xFFFFB800))),
+                Text('★ ${item['n'] ?? '9.5'}', style: const TextStyle(fontSize: 11, color: Color(0xFFFFB800))),
               ],
             ),
             const Spacer(),
             Center(
               child: Icon(
-                item['categoria'] == 'Esportes' ? Icons.sports_soccer : Icons.live_tv,
+                item['c'] == 'Esportes' ? Icons.sports_soccer : Icons.live_tv,
                 size: 40,
                 color: Colors.white70,
               ),
             ),
             const Spacer(),
             Text(
-              item['titulo'] ?? '',
+              item['t'] ?? '',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -255,8 +271,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget fileira(String titulo, String cat) {
-    final itens = catalogo.where((e) => e['categoria'] == cat).toList();
+  Widget rowCat(String titulo, String cat) {
+    final list = itens.where((e) => e['c'] == cat).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -269,8 +285,8 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: itens.length,
-            itemBuilder: (ctx, i) => cardPoster(itens[i]),
+            itemCount: list.length,
+            itemBuilder: (_, i) => poster(list[i]),
           ),
         ),
       ],
@@ -279,14 +295,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (canalTocando != null && webController != null) {
+    if (tocando != null && webCtrl != null) {
       return Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.black,
-          leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: fecharPlayer),
-          title: Text(canalTocando!['titulo'] ?? '', style: const TextStyle(fontSize: 15)),
+          leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: stop),
+          title: Text(tocando!['t'] ?? '', style: const TextStyle(fontSize: 15)),
         ),
         body: Stack(
           children: [
-            WebViewWidget(controller: webController!),
+            WebViewWidget(controller: webCtrl!),
+            if (loading) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
+          ],
+        ),
+      );
+    }
+
+    final top = itens.first;
+    final catAtual = abas[aba];
+    final filtrados = itens.where((e) {
+      final okC = catAtual == 'Início' || e['c'] == catAtual;

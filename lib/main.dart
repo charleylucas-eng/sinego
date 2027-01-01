@@ -40,28 +40,97 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<String> abas = ['Início', 'Esportes', 'TV Aberta', 'Filmes', 'Séries'];
 
   final List<Map<String, String>> itens = [
-    {'t': 'Pluto TV Esportes & Lutas', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.8', 'u': 'https://pluto.tv'},
-    {'t': 'SportyNet Brasil Futebol', 'c': 'Esportes', 'b': 'JOGOS 24H', 'n': '9.9', 'u': 'https://pluto.tv'},
-    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'OFICIAL', 'n': '9.7', 'u': 'https://pluto.tv'},
-    {'t': 'CazéTV ao Vivo', 'c': 'Esportes', 'b': 'GRÁTIS', 'n': '10.0', 'u': 'https://youtube.com'},
-    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'HD', 'n': '9.5', 'u': 'https://redbull.com'},
-    {'t': 'Canal GOAT Jogos', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.6', 'u': 'https://youtube.com'},
-    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'u': 'https://sbt.com.br'},
-    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.1', 'u': 'https://uol.com.br'},
-    {'t': 'Pluto TV Cine Sucessos', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.4', 'u': 'https://pluto.tv'},
-    {'t': 'Pluto TV Séries', 'c': 'Séries', 'b': '24H', 'n': '9.5', 'u': 'https://pluto.tv'},
+    {
+      't': 'Pluto TV Esportes & Lutas',
+      'c': 'Esportes',
+      'b': 'AO VIVO',
+      'n': '9.8',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'SportyNet Brasil Futebol',
+      'c': 'Esportes',
+      'b': 'JOGOS 24H',
+      'n': '9.9',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'FIFA+ Futebol Mundial',
+      'c': 'Esportes',
+      'b': 'OFICIAL',
+      'n': '9.7',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'CazéTV ao Vivo',
+      'c': 'Esportes',
+      'b': 'GRÁTIS',
+      'n': '10.0',
+      'u': 'https://youtube.com',
+    },
+    {
+      't': 'Red Bull TV Esportes',
+      'c': 'Esportes',
+      'b': 'HD',
+      'n': '9.5',
+      'u': 'https://redbull.com',
+    },
+    {
+      't': 'Canal GOAT Jogos',
+      'c': 'Esportes',
+      'b': 'AO VIVO',
+      'n': '9.6',
+      'u': 'https://youtube.com',
+    },
+    {
+      't': 'SBT ao Vivo',
+      'c': 'TV Aberta',
+      'b': 'ABERTA',
+      'n': '9.2',
+      'u': 'https://sbt.com.br',
+    },
+    {
+      't': 'Band ao Vivo',
+      'c': 'TV Aberta',
+      'b': 'ABERTA',
+      'n': '9.1',
+      'u': 'https://uol.com.br',
+    },
+    {
+      't': 'Pluto TV Cine Sucessos',
+      'c': 'Filmes',
+      'b': 'DUBLADO',
+      'n': '9.4',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'Pluto TV Séries',
+      'c': 'Séries',
+      'b': '24H',
+      'n': '9.5',
+      'u': 'https://pluto.tv',
+    },
   ];
 
   void play(Map<String, String> item) {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     final c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36')
+      ..setUserAgent(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36',
+      )
       ..setBackgroundColor(Colors.black)
-      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
-        if (mounted) setState(() => loading = false);
-      }))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) setState(() => loading = false);
+          },
+        ),
+      )
       ..loadRequest(Uri.parse(item['u'] ?? 'https://pluto.tv'));
     setState(() {
       tocando = item;
@@ -71,7 +140,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void stop() {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     setState(() {
       tocando = null;
@@ -101,7 +174,15 @@ class _HomeScreenState extends State<HomeScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
             onPressed: () {
               if (tCtrl.text.isEmpty || uCtrl.text.isEmpty) return;
-              setState(() => itens.insert(0, {'t': tCtrl.text.trim(), 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'u': uCtrl.text.trim()}));
+              setState(() {
+                itens.insert(0, {
+                  't': tCtrl.text.trim(),
+                  'c': 'Esportes',
+                  'b': 'AO VIVO',
+                  'n': '9.9',
+                  'u': uCtrl.text.trim(),
+                });
+              });
               Navigator.pop(ctx);
             },
             child: const Text('Salvar', style: TextStyle(color: Colors.white)),
@@ -131,16 +212,30 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFFE50914), borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE50914),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                   child: Text(item['b'] ?? 'HD', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
                 ),
                 Text('★ ${item['n'] ?? '9.5'}', style: const TextStyle(fontSize: 11, color: Color(0xFFFFB800))),
               ],
             ),
             const Spacer(),
-            Center(child: Icon(item['c'] == 'Esportes' ? Icons.sports_soccer : Icons.live_tv, size: 40, color: Colors.white70)),
+            Center(
+              child: Icon(
+                item['c'] == 'Esportes' ? Icons.sports_soccer : Icons.live_tv,
+                size: 40,
+                color: Colors.white70,
+              ),
+            ),
             const Spacer(),
-            Text(item['t'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            Text(
+              item['t'] ?? '',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
       ),
@@ -152,10 +247,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text(titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        ),
         SizedBox(
           height: 175,
-          child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: list.length, itemBuilder: (_, i) => poster(list[i])),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: list.length,
+            itemBuilder: (_, i) => poster(list[i]),
+          ),
         ),
       ],
     );
@@ -166,8 +269,17 @@ class _HomeScreenState extends State<HomeScreen> {
     if (tocando != null && webCtrl != null) {
       return Scaffold(
         backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: stop), title: Text(tocando!['t'] ?? '', style: const TextStyle(fontSize: 15))),
-        body: Stack(children: [WebViewWidget(controller: webCtrl!), if (loading) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))]),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: stop),
+          title: Text(tocando!['t'] ?? '', style: const TextStyle(fontSize: 15)),
+        ),
+        body: Stack(
+          children: [
+            WebViewWidget(controller: webCtrl!),
+            if (loading) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
+          ],
+        ),
       );
     }
 
@@ -178,8 +290,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF08090E),
-        title: const Row(children: [Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 26), SizedBox(width: 8), Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22))]),
-        actions: [TextButton(onPressed: abrirAdm, child: const Text('+ ADM', style: TextStyle(color: Color(0xFFFFB800), fontWeight: FontWeight.bold)))],
+        title: const Row(
+          children: [
+            Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 26),
+            SizedBox(width: 8),
+            Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: abrirAdm,
+            child: const Text('+ ADM', style: TextStyle(color: Color(0xFFFFB800), fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
       body: aba == 0
           ? SingleChildScrollView(
@@ -190,28 +313,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     margin: const EdgeInsets.all(16),
                     padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xFF7F1D1D), Color(0xFF141622)])),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(top['t'] ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 12),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-                          onPressed: () => play(top),
-                          icon: const Icon(Icons.play_arrow, color: Colors.white),
-                          label: const Text('ASSISTIR AO VIVO', style: TextStyle(color: Colors.white)),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: const LinearGradient(colors: [Color(0xFF7F1D1D), Color(0xFF141622)]),
                     ),
-                  ),
-                  rowCat('⚽ Esportes ao Vivo', 'Esportes'),
-                  rowCat('📺 TV Aberta', 'TV Aberta'),
-                  rowCat('🎬 Filmes', 'Filmes'),
-                  rowCat('🍿 Séries', 'Séries'),
-                ],
-              ),
-            )
-          : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12),
+                    child: Column(

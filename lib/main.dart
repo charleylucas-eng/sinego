@@ -141,12 +141,10 @@ class _SineGoHomeState extends State<SineGoHome> {
     final l = itens.where((e) => e['c'] == cat).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white))),
-      SizedBox(height: 175, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (_, i) => card(l[i]))),
+      SizedBox(height: 175, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i]))),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
     if (tocando != null && ctrl != null) {
-      return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: fechar), title: Text(tocando!['t']!, style: const TextStyle(fontSize: 15, color: Colors.white)), actions: [IconButton(icon: const Icon(Icons.volume_up, color: Colors.greenAccent), onPressed: () => som(ctrl!))]), body: Stack(children: [WebViewWidget(controller: ctrl!), if (carregando) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))]));
-    }

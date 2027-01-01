@@ -33,6 +33,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int aba = 0;
+  String busca = '';
   Map<String, String>? tocando;
   WebViewController? webCtrl;
   bool loading = false;
@@ -97,11 +98,27 @@ class _HomeScreenState extends State<HomeScreen> {
       'u': 'https://sbt.com.br',
     },
     {
+      't': 'Band ao Vivo',
+      'c': 'TV Aberta',
+      'b': 'TV ABERTA',
+      'n': '9.1',
+      'd': 'Jornalismo, esporte e programação aberta ao vivo.',
+      'u': 'https://uol.com.br',
+    },
+    {
       't': 'Pluto TV Cine Sucessos',
       'c': 'Filmes',
       'b': 'DUBLADO • HD',
       'n': '9.4',
       'd': 'Grandes sucessos do cinema 24 horas por dia.',
+      'u': 'https://pluto.tv',
+    },
+    {
+      't': 'Pluto TV Filmes Ação',
+      'c': 'Filmes',
+      'b': 'DUBLADO • HD',
+      'n': '9.3',
+      'd': 'Filmes de ação, aventura e adrenalina sem parar.',
       'u': 'https://pluto.tv',
     },
     {
@@ -296,28 +313,5 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final top = itens.first;
     final catAtual = abas[aba];
-    final filtrados = catAtual == 'Início'
-        ? itens
-        : itens.where((e) => e['c'] == catAtual).toList();
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF08090E),
-        title: const Row(
-          children: [
-            Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 26),
-            SizedBox(width: 8),
-            Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: abrirAdm,
-            child: const Text('+ ADM', style: TextStyle(color: Color(0xFFFFB800), fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-      body: aba == 0
-          ? SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Column(
+    final filtrados = itens.where((e) {
+      final okC = catAtual == 'Início' || e['c'] == catAtual;

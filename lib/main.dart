@@ -24,22 +24,6 @@ class SineGoApp extends StatelessWidget {
   }
 }
 
-class CanalItem {
-  final String titulo;
-  final String categoria;
-  final String tag;
-  final String descricao;
-  final String url;
-
-  CanalItem({
-    required this.titulo,
-    required this.categoria,
-    required this.tag,
-    required this.descricao,
-    required this.url,
-  });
-}
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -50,6 +34,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String categoriaSelecionada = 'Esportes';
   String termoBusca = '';
+  Map<String, String>? canalAtivo;
+  WebViewController? webController;
+  bool carregandoPlayer = false;
 
   final List<String> categorias = [
     'Inicio',
@@ -59,128 +46,116 @@ class _HomeScreenState extends State<HomeScreen> {
     'TV Aberta',
   ];
 
-  final List<CanalItem> catalogo = [
-    CanalItem(
-      titulo: 'SportyNet Brasil — Futebol ao Vivo',
-      categoria: 'Esportes',
-      tag: 'Esportes Ao Vivo • 24h',
-      descricao: 'Futebol ao vivo 24h: Séries B e C, Bundesliga e Serie A Italiana.',
-      url: 'https://pluto.tv',
-    ),
-    CanalItem(
-      titulo: 'FIFA+ Futebol Mundial & Ao Vivo',
-      categoria: 'Esportes',
-      tag: 'Esportes Ao Vivo • Grátis',
-      descricao: 'Transmissões oficiais FIFA, torneios mundiais e jogos clássicos 24h.',
-      url: 'https://pluto.tv',
-    ),
-    CanalItem(
-      titulo: 'Pluto TV Esportes & Lutas',
-      categoria: 'Esportes',
-      tag: 'Esportes Ao Vivo • 24h',
-      descricao: 'Canal exclusivo de esportes, lutas, automobilismo e campeonatos.',
-      url: 'https://pluto.tv',
-    ),
-    CanalItem(
-      titulo: 'Red Bull TV — Esportes ao Vivo',
-      categoria: 'Esportes',
-      tag: 'Esportes Ao Vivo • HD',
-      descricao: 'Automobilismo, surfe, skate e eventos mundiais ao vivo.',
-      url: 'https://redbull.com',
-    ),
-    CanalItem(
-      titulo: 'CazéTV — Jogos ao Vivo',
-      categoria: 'Esportes',
-      tag: 'Esportes Ao Vivo • Grátis',
-      descricao: 'Brasileirão, Copa do Brasil e ligas europeias ao vivo.',
-      url: 'https://youtube.com',
-    ),
-    CanalItem(
-      titulo: 'SBT ao Vivo',
-      categoria: 'TV Aberta',
-      tag: 'TV Aberta • Ao Vivo',
-      descricao: 'Programação nacional ao vivo.',
-      url: 'https://sbt.com.br',
-    ),
-    CanalItem(
-      titulo: 'Pluto TV Filmes Ação',
-      categoria: 'Filmes',
-      tag: 'Filmes 24h',
-      descricao: 'Canal linear de filmes de ação.',
-      url: 'https://pluto.tv',
-    ),
-    CanalItem(
-      titulo: 'Pluto TV Séries',
-      categoria: 'Series',
-      tag: 'Séries 24h',
-      descricao: 'Maratona de séries policiais e drama.',
-      url: 'https://pluto.tv',
-    ),
+  final List<Map<String, String>> catalogo = [
+    {
+      'titulo': 'SportyNet Brasil — Futebol ao Vivo',
+      'categoria': 'Esportes',
+      'descricao': 'Futebol ao vivo 24h: Séries B e C, Bundesliga e Serie A Italiana.',
+      'url': 'https://pluto.tv',
+    },
+    {
+      'titulo': 'FIFA+ Futebol Mundial & Ao Vivo',
+      'categoria': 'Esportes',
+      'descricao': 'Transmissões oficiais FIFA, torneios mundiais e jogos clássicos 24h.',
+      'url': 'https://pluto.tv',
+    },
+    {
+      'titulo': 'Pluto TV Esportes & Lutas',
+      'categoria': 'Esportes',
+      'descricao': 'Canal exclusivo de esportes, lutas, automobilismo e campeonatos.',
+      'url': 'https://pluto.tv',
+    },
+    {
+      'titulo': 'Red Bull TV — Esportes ao Vivo',
+      'categoria': 'Esportes',
+      'descricao': 'Automobilismo, surfe, skate e eventos mundiais ao vivo.',
+      'url': 'https://redbull.com',
+    },
+    {
+      'titulo': 'CazéTV — Jogos ao Vivo',
+      'categoria': 'Esportes',
+      'descricao': 'Brasileirão, Copa do Brasil e ligas europeias ao vivo.',
+      'url': 'https://youtube.com',
+    },
+    {
+      'titulo': 'SBT ao Vivo',
+      'categoria': 'TV Aberta',
+      'descricao': 'Programação nacional ao vivo.',
+      'url': 'https://sbt.com.br',
+    },
+    {
+      'titulo': 'Pluto TV Filmes Ação',
+      'categoria': 'Filmes',
+      'descricao': 'Canal linear de filmes de ação.',
+      'url': 'https://pluto.tv',
+    },
+    {
+      'titulo': 'Pluto TV Séries',
+      'categoria': 'Series',
+      'descricao': 'Maratona de séries policiais e drama.',
+      'url': 'https://pluto.tv',
+    },
   ];
 
-  List<CanalItem> get itensFiltrados {
-    return catalogo.where((item) {
-      final bateCat = categoriaSelecionada == 'Inicio' ||
-          item.categoria.toLowerCase() == categoriaSelecionada.toLowerCase();
-      final bateBusca = termoBusca.isEmpty ||
-          item.titulo.toLowerCase().contains(termoBusca.toLowerCase());
-      return bateCat && bateBusca;
-    }).toList();
+  void iniciarPlayer(Map<String, String> item) {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+
+    final ctrl = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setUserAgent(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+        '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      )
+      ..setBackgroundColor(Colors.black)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (url) {
+            if (mounted) {
+              setState(() => carregandoPlayer = false);
+            }
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(item['url'] ?? 'https://pluto.tv'));
+
+    setState(() {
+      canalAtivo = item;
+      webController = ctrl;
+      carregandoPlayer = true;
+    });
   }
 
-  void abrirDetalhes(CanalItem item) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF141926),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.titulo, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(item.descricao, style: const TextStyle(color: Colors.white70)),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => PlayerScreen(canal: item)),
-                    );
-                  },
-                  child: const Text('ASSISTIR AGORA', style: TextStyle(color: Colors.white)),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  void fecharPlayer() {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    setState(() {
+      canalAtivo = null;
+      webController = null;
+      carregandoPlayer = false;
+    });
   }
 
   void abrirPainelAdm() {
     final tituloCtrl = TextEditingController();
     final urlCtrl = TextEditingController();
-    String catNova = 'Esportes';
 
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
           backgroundColor: const Color(0xFF141926),
-          title: const Text('Adicionar Canal'),
+          title: const Text('Adicionar Canal de Esporte'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: tituloCtrl, decoration: const InputDecoration(labelText: 'Nome')),
-              TextField(controller: urlCtrl, decoration: const InputDecoration(labelText: 'URL')),
+              TextField(controller: tituloCtrl, decoration: const InputDecoration(labelText: 'Nome do Canal')),
+              TextField(controller: urlCtrl, decoration: const InputDecoration(labelText: 'URL (https://...)')),
             ],
           ),
           actions: [
@@ -189,16 +164,12 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () {
                 if (tituloCtrl.text.isEmpty || urlCtrl.text.isEmpty) return;
                 setState(() {
-                  catalogo.insert(
-                    0,
-                    CanalItem(
-                      titulo: tituloCtrl.text.trim(),
-                      categoria: catNova,
-                      tag: 'Ao Vivo',
-                      descricao: 'Transmissão ao vivo',
-                      url: urlCtrl.text.trim(),
-                    ),
-                  );
+                  catalogo.insert(0, {
+                    'titulo': tituloCtrl.text.trim(),
+                    'categoria': 'Esportes',
+                    'descricao': 'Transmissão ao vivo',
+                    'url': urlCtrl.text.trim(),
+                  });
                 });
                 Navigator.pop(ctx);
               },
@@ -212,7 +183,37 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final lista = itensFiltrados;
+    if (canalAtivo != null && webController != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: fecharPlayer,
+          ),
+          title: Text(canalAtivo!['titulo'] ?? 'Ao Vivo', style: const TextStyle(fontSize: 16)),
+        ),
+        body: Stack(
+          children: [
+            WebViewWidget(controller: webController!),
+            if (carregandoPlayer)
+              const Center(child: CircularProgressIndicator(color: Color(0xFFE50914))),
+          ],
+        ),
+      );
+    }
+
+    final lista = catalogo.where((item) {
+      final cat = item['categoria'] ?? '';
+      final tit = item['titulo'] ?? '';
+      final bateCat = categoriaSelecionada == 'Inicio' ||
+          cat.toLowerCase() == categoriaSelecionada.toLowerCase();
+      final bateBusca = termoBusca.isEmpty ||
+          tit.toLowerCase().contains(termoBusca.toLowerCase());
+      return bateCat && bateBusca;
+    }).toList();
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B0D14),
@@ -231,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextField(
               onChanged: (v) => setState(() => termoBusca = v),
               decoration: InputDecoration(
-                hintText: 'Buscar canal...',
+                hintText: 'Buscar jogo ou canal...',
                 filled: true,
                 fillColor: const Color(0xFF141926),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -271,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
               itemBuilder: (ctx, i) {
                 final item = lista[i];
                 return InkWell(
-                  onTap: () => abrirDetalhes(item),
+                  onTap: () => iniciarPlayer(item),
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -284,7 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const Icon(Icons.live_tv, size: 36, color: Colors.redAccent),
                         const SizedBox(height: 10),
                         Text(
-                          item.titulo,
+                          item['titulo'] ?? '',
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -302,5 +303,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
-class PlayerScreen extends StatefulWidget {

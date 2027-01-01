@@ -41,11 +41,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final List<Map<String, String>> itens = [
     {'t': 'Pluto TV Esportes & Lutas', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.8', 'u': 'https://pluto.tv'},
-    {'t': 'SportyNet Brasil', 'c': 'Esportes', 'b': 'FUTEBOL 24H', 'n': '9.9', 'u': 'https://pluto.tv'},
+    {'t': 'SportyNet Brasil Futebol', 'c': 'Esportes', 'b': 'JOGOS 24H', 'n': '9.9', 'u': 'https://pluto.tv'},
     {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'OFICIAL', 'n': '9.7', 'u': 'https://pluto.tv'},
     {'t': 'CazéTV ao Vivo', 'c': 'Esportes', 'b': 'GRÁTIS', 'n': '10.0', 'u': 'https://youtube.com'},
     {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'HD', 'n': '9.5', 'u': 'https://redbull.com'},
-    {'t': 'Canal GOAT Esportes', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.6', 'u': 'https://youtube.com'},
+    {'t': 'Canal GOAT Jogos', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.6', 'u': 'https://youtube.com'},
     {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'u': 'https://sbt.com.br'},
     {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.1', 'u': 'https://uol.com.br'},
     {'t': 'Pluto TV Cine Sucessos', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.4', 'u': 'https://pluto.tv'},
@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'Nome')),
+            TextField(controller: tCtrl, decoration: const InputDecoration(labelText: 'Nome do Canal')),
             TextField(controller: uCtrl, decoration: const InputDecoration(labelText: 'Link (https://...)')),
           ],
         ),
@@ -215,12 +215,3 @@ class _HomeScreenState extends State<HomeScreen> {
           : GridView.builder(
               padding: const EdgeInsets.all(16),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12),
-              itemCount: filtrados.length,
-              itemBuilder: (_, i) => poster(filtrados[i]),
-            ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: aba,
-        onTap: (i) => setState(() => aba = i),
-        backgroundColor: const Color(0xFF0E1018),
-        selectedItemColor: const Color(0xFFE50914),
-        unselectedItemColor: Colors.white54,

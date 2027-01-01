@@ -18,12 +18,14 @@ class _SineGoHomeState extends State<SineGoHome> {
   final abas = ['Início', 'Esportes', 'TV Aberta', 'Filmes', 'Séries'];
 
   final List<Map<String, String>> itens = [
-    {'t': 'Pluto TV Esportes & Lutas', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.8', 'u': 'https://pluto.tv'},
-    {'t': 'SportyNet Brasil Futebol', 'c': 'Esportes', 'b': 'JOGOS 24H', 'n': '9.9', 'u': 'https://pluto.tv'},
-    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'OFICIAL', 'n': '9.7', 'u': 'https://pluto.tv'},
-    {'t': 'CazéTV ao Vivo', 'c': 'Esportes', 'b': 'GRÁTIS', 'n': '10.0', 'u': 'https://youtube.com'},
-    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'HD', 'n': '9.5', 'u': 'https://redbull.com'},
-    {'t': 'Canal GOAT Jogos', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.6', 'u': 'https://youtube.com'},
+    {'t': 'SportyNet Brasil 24H', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'u': 'https://pluto.tv/br/watch/live-tv/32559/'},
+    {'t': 'Pluto TV Esportes', 'c': 'Esportes', 'b': '24H ESPORTE', 'n': '9.8', 'u': 'https://pluto.tv/br/watch/live-tv/31197/'},
+    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'MUNDIAL', 'n': '9.8', 'u': 'https://pluto.tv/br/watch/live-tv/31368/'},
+    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'ESTADUAL GO', 'n': '9.7', 'u': 'https://www.tbcflix.com.br/ao-vivo'},
+    {'t': 'Super FGF TV Goiás', 'c': 'Esportes', 'b': 'REGIONAL', 'n': '9.6', 'u': 'https://www.youtube.com/@fgftvgo/streams'},
+    {'t': 'CazéTV ao Vivo', 'c': 'Esportes', 'b': 'NACIONAL', 'n': '10.0', 'u': 'https://youtube.com'},
+    {'t': 'Canal GOAT ao Vivo', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.7', 'u': 'https://canalgoat.com.br/'},
+    {'t': 'Grade Esportes & Lutas', 'c': 'Esportes', 'b': 'UFC • NFL', 'n': '9.6', 'u': 'https://pluto.tv/br/watch/live-tv/category/esportes-br/'},
     {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'u': 'https://sbt.com.br'},
     {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.1', 'u': 'https://uol.com.br'},
     {'t': 'Pluto TV Cine Sucessos', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.4', 'u': 'https://pluto.tv'},

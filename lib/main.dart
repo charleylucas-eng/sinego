@@ -279,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final descCtrl = TextEditingController();
     final urlCtrl = TextEditingController();
     String catEscolhida = 'Esportes';
+    final opcoesCat = ['Esportes', 'TV Aberta', 'Filmes', 'Séries'];
 
     showDialog(
       context: context,
@@ -291,11 +292,10 @@ class _HomeScreenState extends State<HomeScreen> {
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TextField(
                       controller: tituloCtrl,
                       decoration: const InputDecoration(labelText: 'Nome do Canal / Filme'),
                     ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      value: catEscolhida,
+                    const SizedBox(height: 12),

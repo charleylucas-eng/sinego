@@ -81,21 +81,20 @@ class _SineGoHomeState extends State<SineGoHome> {
 
   void adm() {
     final t = TextEditingController(), u = TextEditingController(), iCtrl = TextEditingController();
-    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Cartaz', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link do Vídeo')), TextField(controller: iCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link da Imagem (Capa)'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'i': iCtrl.text.trim().isNotEmpty ? iCtrl.text.trim() : 'https://unsplash.com', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
+    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Cartaz', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link')), TextField(controller: iCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Capa (URL)'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'i': iCtrl.text.trim().isNotEmpty ? iCtrl.text.trim() : 'https://unsplash.com', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
   }
 
-  Widget card(Map<String, String> item) => GestureDetector(
-    onTap: () => abrir(item),
-    child: Container(width: 145, margin: const EdgeInsets.only(right: 12), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622), border: Border.all(color: Colors.white12)), clipBehavior: Clip.antiAlias, child: Stack(fit: StackFit.expand, children: [
-      Image.network(item['i'] ?? '', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1E293B))),
-      Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black45, Colors.black87]))),
-      Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFE50914), borderRadius: BorderRadius.circular(4)), child: Text(item['b']!, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white))), Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber))]),
-        const Spacer(),
-        Text(item['t']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
-      ])),
+  Widget card(Map<String, String> item) => GestureDetector(onTap: () => abrir(item), child: Container(width: 145, margin: const EdgeInsets.only(right: 12), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622), border: Border.all(color: Colors.white12)), clipBehavior: Clip.antiAlias, child: Stack(fit: StackFit.expand, children: [
+    Image.network(item['i'] ?? '', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1E293B))),
+    Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black45, Colors.black87]))),
+    Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: const Color(0xFFE50914), child: Text(item['b']!, style: const TextStyle(fontSize: 8, color: Colors.white))), Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, color: Colors.amber))]),
+      const Spacer(),
+      Text(item['t']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
     ])),
-  );
+  ])));
 
   Widget row(String tit, String cat) {
     final l = itens.where((e) => e['c'] == cat).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white))), SizedBox(height: 175, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i])))]);
+  }

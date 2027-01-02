@@ -41,26 +41,22 @@ class _SineGoHomeState extends State<SineGoHome> {
   final abas = ['Início', 'Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'];
 
   final List<Map<String, String>> itens = [
-    {'t': 'SportyNet & Esportes 24H', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'img': 'https://unsplash.com', 'u': 'https://pluto.tv'},
-    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'MUNDIAL', 'n': '9.8', 'img': 'https://unsplash.com', 'u': 'https://pluto.tv'},
-    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'GOIÁS', 'n': '9.7', 'img': 'https://unsplash.com', 'u': 'https://tbcflix.com.br'},
-    {'t': 'Canal GOAT Jogos', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.8', 'img': 'https://unsplash.com', 'u': 'https://canalgoat.com.br'},
-    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'RADICAL HD', 'n': '9.5', 'img': 'https://unsplash.com', 'u': 'https://redbull.com'},
-    {'t': 'ge Globo Esporte Live', 'c': 'Esportes', 'b': 'BRASIL', 'n': '9.6', 'img': 'https://unsplash.com', 'u': 'https://globo.com'},
-    {'t': 'Cine Sucessos & Ação', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.7', 'img': 'https://unsplash.com', 'u': 'https://pluto.tv'},
-    {'t': 'NetMovies Cinema Grátis', 'c': 'Filmes', 'b': 'CATÁLOGO', 'n': '9.5', 'img': 'https://unsplash.com', 'u': 'https://netmovies.com.br'},
-    {'t': 'Runtime Filmes Brasil', 'c': 'Filmes', 'b': 'FULL HD', 'n': '9.6', 'img': 'https://unsplash.com', 'u': 'https://runtime.tv'},
-    {'t': 'Plex Filmes On Demand', 'c': 'Filmes', 'b': 'GRÁTIS HD', 'n': '9.4', 'img': 'https://unsplash.com', 'u': 'https://plex.tv'},
-    {'t': 'Pluto TV Séries 24H', 'c': 'Séries', 'b': 'MARATONA', 'n': '9.7', 'img': 'https://unsplash.com', 'u': 'https://pluto.tv'},
-    {'t': 'Runtime Séries & Drama', 'c': 'Séries', 'b': 'DUBLADO', 'n': '9.5', 'img': 'https://unsplash.com', 'u': 'https://runtime.tv'},
-    {'t': 'Plex Séries Completas', 'c': 'Séries', 'b': 'TEMPORADAS', 'n': '9.6', 'img': 'https://unsplash.com', 'u': 'https://plex.tv'},
-    {'t': 'Viki Doramas & Séries', 'c': 'Séries', 'b': 'DORAMAS', 'n': '9.8', 'img': 'https://unsplash.com', 'u': 'https://viki.com'},
-    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.4', 'img': 'https://unsplash.com', 'u': 'https://sbt.com.br'},
-    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.3', 'img': 'https://unsplash.com', 'u': 'https://uol.com.br'},
-    {'t': 'Record / PlayPlus Live', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.2', 'img': 'https://unsplash.com', 'u': 'https://playplus.com'},
-    {'t': 'TV Brasil ao Vivo', 'c': 'TV Aberta', 'b': 'NACIONAL', 'n': '9.1', 'img': 'https://unsplash.com', 'u': 'https://ebc.com.br'},
-    {'t': 'TV Garden Globo 3D', 'c': 'TV Mundo', 'b': 'MUNDO 3D', 'n': '9.9', 'img': 'https://unsplash.com', 'u': 'https://tv.garden'},
-    {'t': 'Plex Live TV Global', 'c': 'TV Mundo', 'b': 'GLOBAL', 'n': '9.7', 'img': 'https://unsplash.com', 'u': 'https://plex.tv'},
+    {'t': 'SportyNet & Esportes', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'i': 'https://unsplash.com', 'u': 'https://pluto.tv'},
+    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'MUNDIAL', 'n': '9.8', 'i': 'https://unsplash.com', 'u': 'https://pluto.tv'},
+    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'GOIÁS', 'n': '9.7', 'i': 'https://unsplash.com', 'u': 'https://tbcflix.com.br'},
+    {'t': 'Canal GOAT Jogos', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.8', 'i': 'https://unsplash.com', 'u': 'https://canalgoat.com.br'},
+    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'RADICAL', 'n': '9.5', 'i': 'https://unsplash.com', 'u': 'https://redbull.com'},
+    {'t': 'Cine Sucessos & Ação', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.7', 'i': 'https://unsplash.com', 'u': 'https://pluto.tv'},
+    {'t': 'NetMovies Cinema Grátis', 'c': 'Filmes', 'b': 'CATÁLOGO', 'n': '9.5', 'i': 'https://unsplash.com', 'u': 'https://netmovies.com.br'},
+    {'t': 'Runtime Filmes Brasil', 'c': 'Filmes', 'b': 'FULL HD', 'n': '9.6', 'i': 'https://unsplash.com', 'u': 'https://runtime.tv'},
+    {'t': 'Pluto TV Séries 24H', 'c': 'Séries', 'b': 'MARATONA', 'n': '9.7', 'i': 'https://unsplash.com', 'u': 'https://pluto.tv'},
+    {'t': 'Runtime Séries & Drama', 'c': 'Séries', 'b': 'DUBLADO', 'n': '9.5', 'i': 'https://unsplash.com', 'u': 'https://runtime.tv'},
+    {'t': 'Viki Doramas & Séries', 'c': 'Séries', 'b': 'DORAMAS', 'n': '9.8', 'i': 'https://unsplash.com', 'u': 'https://viki.com'},
+    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.4', 'i': 'https://unsplash.com', 'u': 'https://sbt.com.br'},
+    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.3', 'i': 'https://unsplash.com', 'u': 'https://uol.com.br'},
+    {'t': 'Record / PlayPlus Live', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'i': 'https://unsplash.com', 'u': 'https://playplus.com'},
+    {'t': 'TV Brasil ao Vivo', 'c': 'TV Aberta', 'b': 'NACIONAL', 'n': '9.1', 'i': 'https://unsplash.com', 'u': 'https://ebc.com.br'},
+    {'t': 'TV Garden Globo 3D', 'c': 'TV Mundo', 'b': 'MUNDO 3D', 'n': '9.9', 'i': 'https://unsplash.com', 'u': 'https://tv.garden'},
   ];
 
   void rodarScripts(WebViewController c, String cat) {
@@ -71,11 +67,7 @@ class _SineGoHomeState extends State<SineGoHome> {
   }
 
   void abrir(Map<String, String> item) {
-    if (item['c'] == 'TV Mundo') {
-      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    } else {
-      SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    }
+    SystemChrome.setPreferredOrientations(item['c'] == 'TV Mundo' ? [DeviceOrientation.portraitUp] : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     late final WebViewController c;
     c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -94,18 +86,37 @@ class _SineGoHomeState extends State<SineGoHome> {
 
   void adm() {
     final t = TextEditingController(), u = TextEditingController();
-    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Cartaz', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'img': 'https://unsplash.com', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
+    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Cartaz', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'i': 'https://unsplash.com', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
   }
 
   Widget card(Map<String, String> item) => GestureDetector(
     onTap: () => abrir(item),
     child: Container(
       width: 145, margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622), border: Border.all(color: Colors.white12)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622)),
       clipBehavior: Clip.antiAlias,
       child: Stack(fit: StackFit.expand, children: [
-        Image.network(item['img']!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1E293B))),
-        Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black45, Colors.black87]))),
+        Image.network(item['i']!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1E293B))),
+        Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black38, Colors.black87]))),
         Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: const Color(0xFFE50914), child: Text(item['b']!, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: const Color(0xFFE50914), child: Text(item['b']!, style: const TextStyle(fontSize: 8, color: Colors.white))),
+            Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, color: Colors.amber)),
+          ]),
+          const Spacer(),
+          Text(item['t']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
+        ])),
+      ]),
+    ),
+  );
+
+  Widget row(String tit, String cat) {
+    final l = itens.where((e) => e['c'] == cat).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white))),
+      SizedBox(height: 175, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i]))),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {

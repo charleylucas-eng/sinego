@@ -4,22 +4,13 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: LoginScreen()));
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final e = TextEditingController(), s = TextEditingController();
-  void ok([bool g = false]) {
-    if (g || (e.text.isNotEmpty && s.text.isNotEmpty)) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SineGoHome()));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
+    final e = TextEditingController(), s = TextEditingController();
+    void go() => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SineGoHome()));
     return Scaffold(
       backgroundColor: const Color(0xFF08090E),
       body: Center(
@@ -28,14 +19,14 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 60),
             const Text('SineGo', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             TextField(controller: e, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'E-mail', filled: true, fillColor: Color(0xFF141622))),
             const SizedBox(height: 10),
             TextField(controller: s, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Senha', filled: true, fillColor: Color(0xFF141622))),
             const SizedBox(height: 16),
-            SizedBox(width: double.infinity, height: 46, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () => ok(), child: const Text('ENTRAR', style: TextStyle(color: Colors.white)))),
+            SizedBox(width: double.infinity, height: 46, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: go, child: const Text('ENTRAR', style: TextStyle(color: Colors.white)))),
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, height: 44, child: OutlinedButton(onPressed: () => ok(true), child: const Text('TESTAR 5 DIAS GRÁTIS', style: TextStyle(color: Colors.greenAccent)))),
+            SizedBox(width: double.infinity, height: 44, child: OutlinedButton(onPressed: go, child: const Text('TESTAR 5 DIAS GRÁTIS', style: TextStyle(color: Colors.greenAccent)))),
           ]),
         ),
       ),
@@ -116,3 +107,5 @@ class _SineGoHomeState extends State<SineGoHome> {
       backgroundColor: const Color(0xFF08090E),
       appBar: AppBar(backgroundColor: const Color(0xFF08090E), title: const Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFE50914))), actions: [IconButton(icon: const Icon(Icons.pix, color: Colors.greenAccent), onPressed: pix), TextButton(onPressed: adm, child: const Text('+ ADM', style: TextStyle(color: Colors.amber)))]),
       body: Column(children: [
+        SizedBox(height: 38, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), itemCount: abas.length, itemBuilder: (ctx, i) => GestureDetector(onTap: () => setState(() => aba = i), child: Container(margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3), padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: aba == i ? const Color(0xFFE50914) : const Color(0xFF141622), borderRadius: BorderRadius.circular(16)), child: Text(abas[i], style: const TextStyle(color: Colors.white, fontSize: 12)))))),
+        Expanded(child: aba == 0 ? SingleChildScrollView(child: Column(children: [

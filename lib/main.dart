@@ -11,10 +11,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final email = TextEditingController(), senha = TextEditingController();
-  void go([bool g = false]) {
-    if (!g && (email.text.isEmpty || senha.text.isEmpty)) return;
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SineGoHome()));
+  final e = TextEditingController(), s = TextEditingController();
+  void ok([bool g = false]) {
+    if (g || (e.text.isNotEmpty && s.text.isNotEmpty)) {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SineGoHome()));
+    }
   }
 
   @override
@@ -22,19 +23,19 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF08090E),
       body: Center(
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.play_circle_filled, color: Color(0xFFE50914), size: 60),
             const Text('SineGo', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
             const SizedBox(height: 20),
-            TextField(controller: email, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'E-mail', filled: true, fillColor: Color(0xFF141622))),
+            TextField(controller: e, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'E-mail', filled: true, fillColor: Color(0xFF141622))),
             const SizedBox(height: 10),
-            TextField(controller: senha, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Senha', filled: true, fillColor: Color(0xFF141622))),
+            TextField(controller: s, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Senha', filled: true, fillColor: Color(0xFF141622))),
             const SizedBox(height: 16),
-            SizedBox(width: double.infinity, height: 46, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () => go(), child: const Text('ENTRAR', style: TextStyle(color: Colors.white)))),
+            SizedBox(width: double.infinity, height: 46, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () => ok(), child: const Text('ENTRAR', style: TextStyle(color: Colors.white)))),
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, height: 44, child: OutlinedButton(onPressed: () => go(true), child: const Text('TESTAR 5 DIAS GRÁTIS', style: TextStyle(color: Colors.greenAccent)))),
+            SizedBox(width: double.infinity, height: 44, child: OutlinedButton(onPressed: () => ok(true), child: const Text('TESTAR 5 DIAS GRÁTIS', style: TextStyle(color: Colors.greenAccent)))),
           ]),
         ),
       ),
@@ -52,7 +53,6 @@ class _SineGoHomeState extends State<SineGoHome> {
   int aba = 0;
   Map<String, String>? tocando;
   WebViewController? ctrl;
-  bool loading = false;
   final abas = ['Início', 'Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'];
 
   final List<Map<String, String>> itens = [
@@ -78,20 +78,17 @@ class _SineGoHomeState extends State<SineGoHome> {
 
   void abrir(Map<String, String> item) {
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     late final WebViewController c;
     c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36')
-      ..setBackgroundColor(Colors.black)
-      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) { som(c); if (mounted) setState(() => loading = false); }))
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) => som(c)))
       ..loadRequest(Uri.parse(item['u']!));
-    setState(() { tocando = item; ctrl = c; loading = true; });
+    setState(() { tocando = item; ctrl = c; });
   }
 
   void fechar() {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     setState(() { tocando = null; ctrl = null; });
   }
 
@@ -102,19 +99,20 @@ class _SineGoHomeState extends State<SineGoHome> {
     showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Canal', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
   }
 
-  Widget card(Map<String, String> item) => GestureDetector(onTap: () => abrir(item), child: Container(width: 145, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFF1E293B), Color(0xFF0E1018)]), border: Border.all(color: Colors.white12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFE50914), borderRadius: BorderRadius.circular(4)), child: Text(item['b']!, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.white))), Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, color: Color(0xFFFFB800)))]), const Spacer(), Center(child: Icon(item['c'] == 'Esportes' ? Icons.sports_soccer : item['c'] == 'TV Mundo' ? Icons.public : Icons.movie, size: 38, color: Colors.white70)), const Spacer(), Text(item['t']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white))])));
+  Widget card(Map<String, String> item) => GestureDetector(onTap: () => abrir(item), child: Container(width: 145, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622), border: Border.all(color: Colors.white12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), color: const Color(0xFFE50914), child: Text(item['b']!, style: const TextStyle(fontSize: 8, color: Colors.white))), Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, color: Colors.amber))]), const Spacer(), Center(child: Icon(item['c'] == 'Esportes' ? Icons.sports_soccer : item['c'] == 'TV Mundo' ? Icons.public : Icons.movie, size: 36, color: Colors.white70)), const Spacer(), Text(item['t']!, maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white))])));
 
   Widget row(String tit, String cat) {
     final l = itens.where((e) => e['c'] == cat).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white))), SizedBox(height: 175, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i])))]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white))), SizedBox(height: 165, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i])))]);
   }
 
   @override
   Widget build(BuildContext context) {
     if (tocando != null && ctrl != null) {
-      return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: fechar), title: Text(tocando!['t']!, style: const TextStyle(fontSize: 15, color: Colors.white)), actions: [IconButton(icon: const Icon(Icons.volume_up, color: Colors.greenAccent), onPressed: () => som(ctrl!))]), body: Stack(children: [WebViewWidget(controller: ctrl!), if (loading) const Center(child: CircularProgressIndicator(color: Color(0xFFE50914)))]));
+      return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: fechar), title: Text(tocando!['t']!, style: const TextStyle(fontSize: 14, color: Colors.white)), actions: [IconButton(icon: const Icon(Icons.volume_up, color: Colors.greenAccent), onPressed: () => som(ctrl!))]), body: WebViewWidget(controller: ctrl!));
     }
-    final top = itens.first, cat = abas[aba];
-    final filt = cat == 'Início' ? itens : itens.where((e) => e['c'] == cat).toList();
+    final top = itens.first, cat = abas[aba], filt = cat == 'Início' ? itens : itens.where((e) => e['c'] == cat).toList();
     return Scaffold(
       backgroundColor: const Color(0xFF08090E),
+      appBar: AppBar(backgroundColor: const Color(0xFF08090E), title: const Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFE50914))), actions: [IconButton(icon: const Icon(Icons.pix, color: Colors.greenAccent), onPressed: pix), TextButton(onPressed: adm, child: const Text('+ ADM', style: TextStyle(color: Colors.amber)))]),
+      body: Column(children: [

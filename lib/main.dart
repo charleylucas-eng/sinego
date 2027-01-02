@@ -41,19 +41,43 @@ class _SineGoHomeState extends State<SineGoHome> {
   final abas = ['Início', 'Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'];
 
   final List<Map<String, String>> itens = [
-    {'t': 'SportyNet Brasil 24H', 'c': 'Esportes', 'b': 'AO VIVO', 'n': '9.9', 'u': 'https://pluto.tv'},
-    {'t': 'Pluto TV Esportes', 'c': 'Esportes', 'b': '24H', 'n': '9.8', 'u': 'https://pluto.tv'},
-    {'t': 'FIFA+ Futebol Mundial', 'c': 'Esportes', 'b': 'MUNDIAL', 'n': '9.8', 'u': 'https://pluto.tv'},
-    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'GOIÁS', 'n': '9.7', 'u': 'https://tbcflix.com.br'},
-    {'t': 'Canal GOAT Esportes', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.7', 'u': 'https://canalgoat.com.br'},
-    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'HD', 'n': '9.5', 'u': 'https://redbull.com'},
-    {'t': 'Pluto TV Cine Sucessos', 'c': 'Filmes', 'b': 'DUBLADO', 'n': '9.6', 'u': 'https://pluto.tv'},
-    {'t': 'NetMovies Catálogo', 'c': 'Filmes', 'b': 'CATÁLOGO', 'n': '9.4', 'u': 'https://netmovies.com.br'},
-    {'t': 'Pluto TV Séries Policiais', 'c': 'Séries', 'b': 'MARATONA', 'n': '9.7', 'u': 'https://pluto.tv'},
-    {'t': 'Runtime Séries Brasil', 'c': 'Séries', 'b': '24H', 'n': '9.5', 'u': 'https://runtime.tv'},
-    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.2', 'u': 'https://sbt.com.br'},
-    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA', 'n': '9.1', 'u': 'https://uol.com.br'},
-    {'t': 'TV Garden — Globo 3D Mundo', 'c': 'TV Mundo', 'b': 'MUNDO 3D', 'n': '9.9', 'u': 'https://tv.garden'},
+    // === ESPORTES AO VIVO (Direto na grade esportiva, sem filmes) ===
+    {'t': 'Grade Esportes & SportyNet', 'c': 'Esportes', 'b': 'AO VIVO 24H', 'n': '9.9', 'k': '0xFF14532D', 'u': 'https://pluto.tv'},
+    {'t': 'CazéTV — Jogos ao Vivo', 'c': 'Esportes', 'b': 'NACIONAL', 'n': '10.0', 'k': '0xFF991B1B', 'u': 'https://youtube.com'},
+    {'t': 'Canal GOAT — Futebol ao Vivo', 'c': 'Esportes', 'b': 'JOGOS', 'n': '9.8', 'k': '0xFF3F6212', 'u': 'https://canalgoat.com.br'},
+    {'t': 'TBC Goianão ao Vivo', 'c': 'Esportes', 'b': 'ESTADUAL GO', 'n': '9.7', 'k': '0xFF065F46', 'u': 'https://tbcflix.com.br'},
+    {'t': 'Super FGF TV Goiás', 'c': 'Esportes', 'b': 'REGIONAL GO', 'n': '9.6', 'k': '0xFF166534', 'u': 'https://youtube.com'},
+    {'t': 'Red Bull TV Esportes', 'c': 'Esportes', 'b': 'MUNDIAL HD', 'n': '9.5', 'k': '0xFF1E3A8A', 'u': 'https://redbull.com'},
+    {'t': 'ge / Globo Esporte ao Vivo', 'c': 'Esportes', 'b': 'ESPORTES', 'n': '9.6', 'k': '0xFF15803D', 'u': 'https://globo.com'},
+
+    // === FILMES (Com Cartazes Temáticos) ===
+    {'t': 'Cine Sucessos & Ação', 'c': 'Filmes', 'b': 'DUBLADO HD', 'n': '9.7', 'k': '0xFF7F1D1D', 'u': 'https://pluto.tv'},
+    {'t': 'NetMovies Cinema Grátis', 'c': 'Filmes', 'b': 'CATÁLOGO', 'n': '9.5', 'k': '0xFF4C1D95', 'u': 'https://netmovies.com.br'},
+    {'t': 'Runtime Filmes Brasil', 'c': 'Filmes', 'b': 'FULL HD', 'n': '9.6', 'k': '0xFF831843', 'u': 'https://runtime.tv'},
+    {'t': 'Plex Filmes On Demand', 'c': 'Filmes', 'b': 'GRÁTIS HD', 'n': '9.4', 'k': '0xFF1E3A8A', 'u': 'https://plex.tv'},
+    {'t': 'Libreflix Cinema Aberto', 'c': 'Filmes', 'b': 'NACIONAL', 'n': '9.3', 'k': '0xFF78350F', 'u': 'https://libreflix.org'},
+
+    // === SÉRIES (Completas e Variadas) ===
+    {'t': 'Pluto TV Séries 24H', 'c': 'Séries', 'b': 'MARATONA', 'n': '9.7', 'k': '0xFF0F766E', 'u': 'https://pluto.tv'},
+    {'t': 'Runtime Séries & Drama', 'c': 'Séries', 'b': 'DUBLADO', 'n': '9.5', 'k': '0xFF312E81', 'u': 'https://runtime.tv'},
+    {'t': 'Plex Séries Completas', 'c': 'Séries', 'b': 'TEMPORADAS', 'n': '9.6', 'k': '0xFF1E293B', 'u': 'https://plex.tv'},
+    {'t': 'Viki Doramas & Séries', 'c': 'Séries', 'b': 'DORAMAS', 'n': '9.8', 'k': '0xFF86198F', 'u': 'https://viki.com'},
+    {'t': 'Crunchyroll Animes & Séries', 'c': 'Séries', 'b': 'ANIMES', 'n': '9.9', 'k': '0xFF9A3412', 'u': 'https://crunchyroll.com'},
+
+    // === TV ABERTA (Canais Nacionais e Regionais) ===
+    {'t': 'SBT ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.4', 'k': '0xFF1E3A8A', 'u': 'https://sbt.com.br'},
+    {'t': 'Band ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.3', 'k': '0xFF15803D', 'u': 'https://uol.com.br'},
+    {'t': 'Record / PlayPlus Ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.2', 'k': '0xFF7F1D1D', 'u': 'https://playplus.com'},
+    {'t': 'RedeTV! ao Vivo', 'c': 'TV Aberta', 'b': 'ABERTA HD', 'n': '9.0', 'k': '0xFF312E81', 'u': 'https://uol.com.br'},
+    {'t': 'TV Cultura ao Vivo', 'c': 'TV Aberta', 'b': 'CULTURA', 'n': '9.3', 'k': '0xFF0F766E', 'u': 'https://uol.com.br'},
+    {'t': 'TV Brasil ao Vivo', 'c': 'TV Aberta', 'b': 'NACIONAL', 'n': '9.1', 'k': '0xFF3F6212', 'u': 'https://ebc.com.br'},
+    {'t': 'CNN Brasil ao Vivo', 'c': 'TV Aberta', 'b': 'NOTÍCIAS 24H', 'n': '9.5', 'k': '0xFF991B1B', 'u': 'https://youtube.com'},
+
+    // === TV MUNDO (Canais Internacionais) ===
+    {'t': 'TV Garden Globo 3D', 'c': 'TV Mundo', 'b': 'MUNDO 3D', 'n': '9.9', 'k': '0xFF0369A1', 'u': 'https://tv.garden'},
+    {'t': 'Pluto TV Canais Ao Vivo', 'c': 'TV Mundo', 'b': '+100 CANAIS', 'n': '9.8', 'k': '0xFF4338CA', 'u': 'https://pluto.tv'},
+    {'t': 'Plex Live TV Global', 'c': 'TV Mundo', 'b': 'INTERNACIONAL', 'n': '9.6', 'k': '0xFF0F766E', 'u': 'https://plex.tv'},
+    {'t': 'Samsung TV Plus Web', 'c': 'TV Mundo', 'b': 'CANAIS FAST', 'n': '9.7', 'k': '0xFF1D4ED8', 'u': 'https://samsungtvplus.com'},
   ];
 
   void som(WebViewController c) => c.runJavaScript("document.querySelectorAll('video,audio').forEach(v=>{v.muted=false;v.volume=1.0;});");
@@ -78,33 +102,21 @@ class _SineGoHomeState extends State<SineGoHome> {
 
   void adm() {
     final t = TextEditingController(), u = TextEditingController();
-    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF141622), title: const Text('ADM — Novo Canal', style: TextStyle(color: Colors.white)), content: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome')), TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link'))]), actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': 'Esportes', 'b': 'NOVO', 'n': '9.9', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))]));
-  }
-
-  Widget card(Map<String, String> item) => GestureDetector(onTap: () => abrir(item), child: Container(width: 145, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xFF141622), border: Border.all(color: Colors.white12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), color: const Color(0xFFE50914), child: Text(item['b']!, style: const TextStyle(fontSize: 8, color: Colors.white))), Text('★ ${item['n']}', style: const TextStyle(fontSize: 11, color: Colors.amber))]), const Spacer(), Center(child: Icon(item['c'] == 'Esportes' ? Icons.sports_soccer : item['c'] == 'TV Mundo' ? Icons.public : Icons.movie, size: 36, color: Colors.white70)), const Spacer(), Text(item['t']!, maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white))])));
-
-  Widget row(String tit, String cat) {
-    final l = itens.where((e) => e['c'] == cat).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Text(tit, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white))), SizedBox(height: 165, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: l.length, itemBuilder: (ctx, i) => card(l[i])))]);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (tocando != null && ctrl != null) {
-      return Scaffold(backgroundColor: Colors.black, appBar: AppBar(backgroundColor: Colors.black, leading: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: fechar), title: Text(tocando!['t']!, style: const TextStyle(fontSize: 14, color: Colors.white)), actions: [IconButton(icon: const Icon(Icons.volume_up, color: Colors.greenAccent), onPressed: () => som(ctrl!))]), body: WebViewWidget(controller: ctrl!));
-    }
-    final top = itens.first, cat = abas[aba], filt = cat == 'Início' ? itens : itens.where((e) => e['c'] == cat).toList();
-    return Scaffold(
-      backgroundColor: const Color(0xFF08090E),
-      appBar: AppBar(backgroundColor: const Color(0xFF08090E), title: const Text('SineGo', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFE50914))), actions: [IconButton(icon: const Icon(Icons.pix, color: Colors.greenAccent), onPressed: pix), TextButton(onPressed: adm, child: const Text('+ ADM', style: TextStyle(color: Colors.amber)))]),
-      body: Column(children: [
-        SizedBox(height: 38, child: ListView.builder(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), itemCount: abas.length, itemBuilder: (ctx, i) => GestureDetector(onTap: () => setState(() => aba = i), child: Container(margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3), padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center, decoration: BoxDecoration(color: aba == i ? const Color(0xFFE50914) : const Color(0xFF141622), borderRadius: BorderRadius.circular(16)), child: Text(abas[i], style: const TextStyle(color: Colors.white, fontSize: 12)))))),
-        Expanded(child: aba == 0 ? ListView(children: [
-          Container(margin: const EdgeInsets.all(16), padding: const EdgeInsets.all(16), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xFF1E1016)), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Text(top['t']!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white))), ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () => abrir(top), child: const Text('ASSISTIR', style: TextStyle(color: Colors.white)))])),
-          row('⚽ Esportes ao Vivo', 'Esportes'), row('🎬 Filmes em Cartaz', 'Filmes'), row('🍿 Séries Populares', 'Séries'), row('📺 TV Aberta', 'TV Aberta'), row('🌍 TV Mundo (TV Garden)', 'TV Mundo'),
-        ]) : GridView.builder(padding: const EdgeInsets.all(16), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 0.85, crossAxisSpacing: 12, mainAxisSpacing: 12), itemCount: filt.length, itemBuilder: (ctx, i) => card(filt[i]))),
+    String cat = 'Filmes';
+    showDialog(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+      backgroundColor: const Color(0xFF141622),
+      title: const Text('ADM — Adicionar Cartaz', style: TextStyle(color: Colors.white)),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: t, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Nome do Filme / Série / Canal')),
+        Wrap(spacing: 4, children: ['Esportes', 'Filmes', 'Séries', 'TV Aberta', 'TV Mundo'].map((op) => ChoiceChip(label: Text(op, style: const TextStyle(fontSize: 10)), selected: cat == op, selectedColor: const Color(0xFFE50914), onSelected: (_) => setD(() => cat = op))).toList()),
+        TextField(controller: u, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: 'Link (https://...)')),
       ]),
-      bottomNavigationBar: BottomNavigationBar(currentIndex: aba > 4 ? 0 : aba, onTap: (i) => setState(() => aba = i), backgroundColor: const Color(0xFF0E1018), selectedItemColor: const Color(0xFFE50914), unselectedItemColor: Colors.white54, type: BottomNavigationBarType.fixed, items: const [BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Início'), BottomNavigationBarItem(icon: Icon(Icons.sports_soccer), label: 'Esportes'), BottomNavigationBarItem(icon: Icon(Icons.movie), label: 'Filmes'), BottomNavigationBarItem(icon: Icon(Icons.tv), label: 'Séries'), BottomNavigationBarItem(icon: Icon(Icons.live_tv), label: 'TV Aberta')]),
-    );
+      actions: [ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE50914)), onPressed: () { if (t.text.isNotEmpty && u.text.isNotEmpty) { setState(() => itens.insert(0, {'t': t.text.trim(), 'c': cat, 'b': 'NOVO HD', 'n': '9.9', 'k': '0xFF7F1D1D', 'u': u.text.trim()})); Navigator.pop(ctx); } }, child: const Text('Salvar', style: TextStyle(color: Colors.white)))],
+    )));
   }
-}
+
+  Widget card(Map<String, String> item) {
+    final cor = int.tryParse(item['k'] ?? '0xFF1E293B') ?? 0xFF1E293B;
+    return GestureDetector(onTap: () => abrir(item), child: Container(
+      width: 145, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(cor), const Color(0xFF0A0C12)]), border: Border.all(color: Colors.white12)),
